@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { TrendChart } from "@/components/charts/trend-chart";
 import { deleteActivityAction } from "@/app/actions/running";
 import { ActivityForm } from "./activity-form";
+import { SegmentLine, WorkoutProfile } from "./segment-ui";
 
 export function WorkoutCard({ w, done, onLog }: { w: RWorkout; done: boolean; onLog?: () => void }) {
   const dist = estimateWorkoutDistanceM(w.segments), dur = estimateWorkoutDurationS(w.segments);
@@ -30,20 +31,9 @@ export function WorkoutCard({ w, done, onLog }: { w: RWorkout; done: boolean; on
         </div>
         {done ? <Badge tone="success"><Check className="size-3.5" />{t.running.done}</Badge> : <span className="text-xs font-semibold tabular text-muted">{[dist > 0 ? `~${formatNumber(dist / 1000, 1)} km` : null, dur > 0 ? formatDuration(dur) : null].filter(Boolean).join(" · ")}</span>}
       </div>
-      <ol className="grid gap-1 text-xs">
-        {w.segments.map((s) => (
-          <li key={s.id} className="flex gap-2">
-            <span className="w-24 shrink-0 font-semibold text-muted">{w.segments.length === 1 && s.segment_type === "main" ? t.running.wholeRun : t.running.segmentTypes[s.segment_type]}</span>
-            <span className="text-ink-2">
-              {s.repeat_count > 1 && <strong>{s.repeat_count}× </strong>}
-              {s.distance_m ? `${s.distance_m >= 1000 ? `${formatNumber(s.distance_m / 1000, 2)} km` : `${s.distance_m} m`}` : s.duration_s ? formatDuration(s.duration_s) : ""}
-              {(s.pace_min_s_km || s.pace_max_s_km) && ` @ ${formatPace(s.pace_min_s_km)}${s.pace_max_s_km && s.pace_max_s_km !== s.pace_min_s_km ? `–${formatPace(s.pace_max_s_km)}` : ""} min/km`}
-              {(s.hr_min || s.hr_max) && ` · ${s.hr_min ?? ""}–${s.hr_max ?? ""} otk/min`}
-              {s.recovery_s ? ` · ${t.running.recovery} ${formatDuration(s.recovery_s)}` : ""}
-              {s.instructions && <span className="block text-muted">{s.instructions}</span>}
-            </span>
-          </li>
-        ))}
+      <WorkoutProfile segments={w.segments} className="mb-3" height={36} />
+      <ol className="grid gap-1.5 text-xs">
+        {w.segments.map((s) => <SegmentLine key={s.id} s={s} whole={w.segments.length === 1 && s.segment_type === "main"} />)}
       </ol>
       {w.notes && <p className="mt-2 rounded-[10px] bg-subtle px-3 py-2 text-xs">{w.notes}</p>}
       {onLog && !done && <Button size="sm" variant="primary" className="mt-3 w-full sm:w-auto" onClick={onLog}><Plus className="size-4" />{t.running.logThis}</Button>}

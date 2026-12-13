@@ -12,7 +12,13 @@ const segment = z.object({
   id: uuid, position: z.number().int().min(0), segment_type: z.enum(["warmup", "main", "interval", "recovery", "cooldown"]), repeat_count: z.number().int().min(1).max(50),
   duration_s: ni(1, 36000), distance_m: ni(1, 100000), pace_min_s_km: ni(120, 1200), pace_max_s_km: ni(120, 1200), hr_min: ni(40, 230), hr_max: ni(40, 230),
   power_min: ni(0, 1000), power_max: ni(0, 1000), recovery_s: ni(0, 3600), instructions: z.string().max(500).nullable(),
-}).refine((s) => s.distance_m !== null || s.duration_s !== null, t.running.segmentTargetRequired);
+  rpe_min: ni(1, 10).optional().default(null), rpe_max: ni(1, 10).optional().default(null), zone: z.string().trim().max(30).nullable().optional().default(null),
+}).refine((s) => s.distance_m !== null || s.duration_s !== null, t.running.segmentTargetRequired)
+  // Time or distance, never both. Effort range is kept in order.
+  .transform((s) => ({
+    ...s, duration_s: s.distance_m !== null ? null : s.duration_s, zone: s.zone || null,
+    rpe_min: s.rpe_min ?? s.rpe_max, rpe_max: s.rpe_max != null && s.rpe_min != null && s.rpe_max < s.rpe_min ? s.rpe_min : s.rpe_max ?? s.rpe_min,
+  }));
 const workout = z.object({
   id: uuid, day_of_week: ni(1, 7), scheduled_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   workout_type: z.enum(["easy", "recovery", "long", "progression", "tempo", "threshold_intervals", "vo2max_intervals", "hill_repeats", "race_pace", "fartlek"]),

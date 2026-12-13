@@ -42,6 +42,7 @@
    14. `20261211000014_meal_planning.sql`
    15. `20261213000015_race_trips_quarter.sql`
    16. `20261213000016_food_base.sql`
+   17. `20261213000017_running_effort_zone.sql`
 3. U istom SQL editoru upišite mejlove trenera (pre nego što se prvi put prijave):
 
    ```sql
