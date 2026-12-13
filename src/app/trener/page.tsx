@@ -1,12 +1,14 @@
 import { DashboardLayout } from "@/components/dashboard/dashboard-layout";
 import { getDashboardLayout } from "@/lib/data/dashboard-preferences";
 import Link from "next/link";
-import { AlertTriangle, ArrowUpRight, Check, ClipboardCheck, Dumbbell, Footprints, Apple, UserPlus, Activity, Sparkles, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Check, ClipboardCheck, Dumbbell, Footprints, Apple, UserPlus, Activity, Sparkles, TrendingDown, TrendingUp, Minus, Plane } from "lucide-react";
 import { requireCoach } from "@/lib/auth";
 import { getCoachDashboard, type WeekRow } from "@/lib/data/dashboard";
+import { listTripsInRange } from "@/lib/data/goals";
+import { g } from "@/lib/i18n/goals";
 import { t } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
-import { firstName, formatDate, formatDateRange, formatDateTime, formatNumber, greeting, relativeDays } from "@/lib/utils/format";
+import { firstName, formatDate, formatDateRange, formatDateTime, formatNumber, greeting, relativeDays, todayISO, addDays } from "@/lib/utils/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +24,8 @@ const D = t.dashboard;
 export default async function CoachDashboard() {
   const viewer = await requireCoach();
   const layoutPromise = getDashboardLayout(viewer.userId);
-  const { stats, attention, activity, period, weekBoard, week, todayPlan } = await getCoachDashboard();
+  const today = todayISO();
+  const [{ stats, attention, activity, period, weekBoard, week, todayPlan }, trips] = await Promise.all([getCoachDashboard(), listTripsInRange(today, addDays(today, 14))]);
   const urgent = attention.filter((a) => a.reasons.some((r) => r !== "noProgram" && r !== "initialPending")).length;
   const quick = [
     { href: "/trener/klijenti/novi", label: D.addClient, icon: UserPlus },
@@ -110,6 +113,28 @@ export default async function CoachDashboard() {
                     </span>
                   </Link>
                 ))}
+              </CardBody>
+            </Card>
+          ),
+        },
+        {
+          id: "travel", label: g.trip.coachDashboard,
+          content: trips.length > 0 && (
+            <Card>
+              <CardHeader title={g.trip.coachDashboard} description={g.trip.coachDashboardDesc} />
+              <CardBody className="stagger grid gap-2 pt-4 sm:grid-cols-2 xl:grid-cols-3">
+                {trips.map((x) => {
+                  const active = x.starts_on <= today;
+                  return (
+                    <Link key={x.id} href={`/trener/klijenti/${x.client_id}`} className={cn("group lift flex min-w-0 items-center gap-3 rounded-[16px] border p-3 hover:border-ink", active ? "border-accent bg-accent-soft/50" : "border-line")}>
+                      <Avatar name={x.client_name} size={38} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold transition-colors group-hover:text-accent">{x.client_name}</span>
+                        <span className="flex items-center gap-1.5 truncate text-xs text-muted"><Plane className="size-3.5 shrink-0" />{x.place ? `${x.place} · ` : ""}{formatDateRange(x.starts_on, x.ends_on)}</span>
+                      </span>
+                    </Link>
+                  );
+                })}
               </CardBody>
             </Card>
           ),

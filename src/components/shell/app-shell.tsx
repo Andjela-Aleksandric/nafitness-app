@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   LayoutDashboard, Users, Dumbbell, Footprints, Apple, ClipboardCheck, BookOpen, Carrot, Settings,
   Home, LineChart, UserRound, MoreHorizontal, LogOut, X, PanelLeftClose, PanelLeftOpen,
+  Flag, Plane, BriefcaseBusiness,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { t } from "@/lib/i18n/sr";
@@ -17,7 +18,7 @@ import { coachNav, clientNav, SIDEBAR_COOKIE } from "./nav-config";
 const icons: Record<IconName, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard, users: Users, dumbbell: Dumbbell, running: Footprints, apple: Apple,
   clipboard: ClipboardCheck, library: BookOpen, carrot: Carrot, settings: Settings, home: Home,
-  chart: LineChart, user: UserRound, more: MoreHorizontal,
+  chart: LineChart, user: UserRound, more: MoreHorizontal, flag: Flag, plane: Plane, briefcase: BriefcaseBusiness,
 };
 
 function isActive(pathname: string, item: NavItem): boolean {

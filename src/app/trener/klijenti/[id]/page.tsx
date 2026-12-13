@@ -27,11 +27,12 @@ import { StrengthTab } from "./strength-tab";
 import { RunningTab } from "./running-tab";
 import { NutritionTab } from "./nutrition-tab";
 import { ProgressTab } from "./progress-tab";
+import { QuarterTab } from "./quarter-tab";
 
-export default async function ClientProfilePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; v?: string; dodela?: string }> }) {
+export default async function ClientProfilePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; v?: string; dodela?: string; q?: string }> }) {
   await requireCoach();
   const { id } = await params;
-  const { tab: rawTab, v, dodela } = await searchParams;
+  const { tab: rawTab, v, dodela, q } = await searchParams;
   const client = await getClient(id);
   if (!client) notFound();
   const requestedGroup = profileGroupFor(rawTab);
@@ -106,6 +107,7 @@ export default async function ClientProfilePage({ params, searchParams }: { para
       {tab === "running" && <RunningTab clientId={id} />}
       {tab === "nutrition" && <NutritionTab clientId={id} />}
       {tab === "progress" && <ProgressTab clientId={id} />}
+      {tab === "quarter" && <QuarterTab client={client} q={q} />}
       {tab === "files" && <FilesTab clientId={id} />}
       {tab === "measurements" && <MeasurementsPanel clientId={id} rows={await getMeasurements(id)} />}
       {tab === "notes" && <NotesPanel clientId={id} notes={notes} authors={authors} />}

@@ -1,8 +1,9 @@
 import { t } from "@/lib/i18n/sr";
+import { g } from "@/lib/i18n/goals";
 
 export type IconName =
   | "dashboard" | "users" | "dumbbell" | "running" | "apple" | "clipboard" | "library" | "carrot" | "settings"
-  | "home" | "chart" | "user" | "more";
+  | "home" | "chart" | "user" | "more" | "flag" | "plane" | "briefcase";
 
 export interface NavItem {
   href: string;
@@ -36,6 +37,9 @@ export const clientNav: NavItem[] = [
   { href: "/klijent/trcanje", label: t.nav.client.running, icon: "running", primary: true },
   { href: "/klijent/ishrana", label: t.nav.client.nutrition, icon: "apple", primary: true },
   { href: "/klijent/napredak", label: t.nav.client.progress, icon: "chart" },
+  { href: "/klijent/trka", label: g.race.nav, icon: "flag" },
+  { href: "/klijent/putovanja", label: g.trip.nav, icon: "plane" },
+  { href: "/klijent/kvartal", label: g.quarter.nav, icon: "briefcase" },
   { href: "/klijent/izvestaji", label: t.nav.client.checkins, icon: "clipboard" },
   { href: "/klijent/profil", label: t.nav.client.profile, icon: "user" },
 ];

@@ -7,7 +7,7 @@ describe("client profile navigation", () => {
     const tabs = profileGroups.flatMap(({ tabs }) => [...tabs]);
     expect(tabs.slice().sort()).toEqual([
       "checkins", "files", "initial", "measurements", "notes", "nutrition",
-      "overview", "progress", "running", "strength",
+      "overview", "progress", "quarter", "running", "strength",
     ]);
     for (const tab of tabs) {
       expect(profileGroupFor(tab)?.tabs).toContain(tab);
