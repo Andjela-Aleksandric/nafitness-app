@@ -48,6 +48,12 @@ http.createServer(async (req, res) => {
     if (!u || body.token !== DEV_CODE) return send(res, 403, { code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" });
     return send(res, 200, session(u));
   }
+  // The app signs in with email + password; locally the password is the same dev code.
+  if (url.pathname === "/token" && url.searchParams.get("grant_type") === "password") {
+    const u = body.email && findUser("lower(u.email)", String(body.email).toLowerCase());
+    if (!u || body.password !== DEV_CODE) return send(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
+    return send(res, 200, session(u));
+  }
   if (url.pathname === "/token" && url.searchParams.get("grant_type") === "refresh_token") {
     const id = refreshTokens.get(body.refresh_token);
     refreshTokens.delete(body.refresh_token);
