@@ -185,7 +185,7 @@ export function FoodDiary({ date, today, entries, water, targets, foods, recent,
       <AddFoodSheet slot={adding} onClose={() => setAdding(null)} foods={foods} foodMap={foodMap} recent={recent} planMeals={planMeals} savedMeals={savedMeals} pending={pending}
         onSaved={(id) => adding && run(() => addSavedMeal(id, date, adding), L.added, () => setAdding(null))}
         onDeleteSaved={(id) => run(() => deleteSavedMeal(id), L.removed)}
-        onAdd={(items) => adding && run(() => addFoodsAction({ date, slot: adding, items }), L.added, () => setAdding(null))}
+        onAdd={(items, more) => adding && run(() => addFoodsAction({ date, slot: adding, items }), L.added, more ? undefined : () => setAdding(null))}
         onQuick={(q) => adding && run(() => quickAddAction({ date, slot: adding, ...q }), L.added, () => setAdding(null))} />
 
       <EditEntry entry={editing} pending={pending} onClose={() => setEditing(null)}
@@ -208,7 +208,7 @@ function MacroBar({ label, v, target, color }: { label: string; v: number; targe
 function AddFoodSheet({ slot, onClose, foods, foodMap, recent, planMeals, savedMeals, onSaved, onDeleteSaved, onAdd, onQuick, pending }: {
   slot: MealSlot | null; onClose: () => void; foods: Food[]; foodMap: Map<string, Food>; recent: { food_id: string; grams: number }[]; planMeals: PlanMeal[];
   savedMeals: { id: string; name: string }[]; onSaved: (id: string) => void; onDeleteSaved: (id: string) => void;
-  onAdd: (items: { food_id: string; quantity_g: number }[]) => void; onQuick: (q: { name: string; kcal: number; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fiber_g: number | null }) => void; pending: boolean;
+  onAdd: (items: { food_id: string; quantity_g: number }[], more?: boolean) => void; onQuick: (q: { name: string; kcal: number; protein_g: number | null; carbs_g: number | null; fat_g: number | null; fiber_g: number | null }) => void; pending: boolean;
 }) {
   const [tab, setTab] = useState<"recent" | "plan" | "saved" | "all" | "quick">(recent.length ? "recent" : planMeals.length ? "plan" : "all");
   const [q, setQ] = useState("");
@@ -217,7 +217,15 @@ function AddFoodSheet({ slot, onClose, foods, foodMap, recent, planMeals, savedM
   const results = useMemo(() => {
     const n = fold(q.trim());
     if (!n) return [];
-    return foods.filter((f) => !f.is_archived && fold(`${f.name} ${f.brand ?? ""}`).includes(n)).slice(0, 60);
+    // Every word must match; names that start with the query come first, then words that start with it.
+    const words = n.split(/\s+/);
+    const score = (f: Food) => {
+      const name = fold(`${f.name} ${f.brand ?? ""}`);
+      if (!words.every((w) => name.includes(w))) return -1;
+      return name.startsWith(n) ? 3 : name.split(/[\s,(]+/).some((w) => w.startsWith(words[0])) ? 2 : 1;
+    };
+    return foods.filter((f) => !f.is_archived).map((f) => [f, score(f)] as const).filter(([, sc]) => sc > 0)
+      .sort((a, b) => b[1] - a[1] || a[0].name.length - b[0].name.length).slice(0, 60).map(([f]) => f);
   }, [foods, q]);
   const showSearch = q.trim().length > 0;
   const reset = () => { setQ(""); setPicked(null); setQuick({ name: "", kcal: "", p: "", c: "", f: "", fiber: "" }); };
@@ -261,6 +269,7 @@ function AddFoodSheet({ slot, onClose, foods, foodMap, recent, planMeals, savedM
           </div>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setPicked(null)}>{t.common.back}</Button>
+            <Button variant="secondary" className="flex-1" disabled={pending || !(g >= 1 && g <= 5000)} onClick={() => { onAdd([{ food_id: picked.food.id, quantity_g: g }], true); setPicked(null); setQ(""); }}>{L.addMore}</Button>
             <Button className="flex-1" loading={pending} disabled={!(g >= 1 && g <= 5000)} onClick={() => onAdd([{ food_id: picked.food.id, quantity_g: g }])}><Plus className="size-4" />{L.add}</Button>
           </div>
         </div>
@@ -286,7 +295,7 @@ function AddFoodSheet({ slot, onClose, foods, foodMap, recent, planMeals, savedM
                   <Button variant="ghost" size="icon-sm" aria-label={t.common.delete} disabled={pending} onClick={() => onDeleteSaved(meal.id)}><Trash2 /></Button>
                 </div>
               )) : <p className="p-3 text-sm text-muted">{L.noSavedMeals}</p>)
-              : tab === "all" ? foods.filter((f) => !f.is_archived).slice(0, 150).map((f) => row(f))
+              : tab === "all" ? foods.filter((f) => !f.is_archived).slice(0, 400).map((f) => row(f))
               : tab === "plan" ? (planMeals.length ? (
                 <div className="grid gap-2 px-1">
                   {planMeals.map((m) => {

@@ -3,15 +3,15 @@ import { ChevronRight, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getStrengthAnalytics, listExercises } from "@/lib/data/strength";
 import { t } from "@/lib/i18n/sr";
-import { formatDate, formatNumber, todayISO } from "@/lib/utils/format";
+import { formatDate, todayISO } from "@/lib/utils/format";
 import { planPhase, type PlanRow } from "@/lib/plans/current";
-import { totalVolume } from "@/lib/utils/training";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { StrengthAnalyticsView } from "@/components/strength/strength-analytics";
 import { WorkoutComparison } from "@/components/strength/workout-comparison";
 import { WorkoutProgress } from "@/components/strength/workout-progress";
+import { WorkoutHistory } from "@/components/strength/workout-history";
 
 const tone = { draft: "neutral", scheduled: "info", active: "success", completed: "outline", archived: "outline" } as const;
 
@@ -49,7 +49,7 @@ function PhaseBadge({ row, rows, today }: { row: PlanRow; rows: PlanRow[]; today
 export async function StrengthTab({ clientId }: { clientId: string }) {
   const [{ analytics, sessions, sets }, exercises] = await Promise.all([getStrengthAnalytics(clientId), listExercises(true)]);
   const names = Object.fromEntries(exercises.map((e) => [e.id, e.name]));
-  const recent = sessions.slice(0, 8);
+  const recent = sessions.slice(0, 10);
   return (
     <div className="grid gap-4 xl:grid-cols-[380px_1fr]">
       <div className="grid content-start gap-4">
@@ -57,31 +57,7 @@ export async function StrengthTab({ clientId }: { clientId: string }) {
         <Card>
           <CardHeader title={t.workout.history} />
           <CardBody>
-            {!recent.length ? <p className="text-sm text-muted">{t.workout.noHistory}</p> : (
-              <ul className="grid gap-2">
-                {recent.map((s) => {
-                  const ss = sets.filter((x) => x.session_id === s.id);
-                  const byEx = [...new Set(ss.map((x) => x.exercise_id))];
-                  return (
-                    <li key={s.id}>
-                      <details className="group rounded-[14px] border border-line px-3.5 py-2.5">
-                        <summary className="flex cursor-pointer list-none items-center gap-2">
-                          <div className="min-w-0 flex-1"><div className="truncate font-semibold">{s.name}</div><div className="text-xs text-muted">{formatDate(s.performed_on)} · {formatNumber(totalVolume(ss), 0)} kg</div></div>
-                          <ChevronRight className="size-4 text-faint transition-transform group-open:rotate-90" />
-                        </summary>
-                        <ul className="mt-2 grid gap-1 border-t border-line pt-2 text-xs">
-                          {byEx.map((id) => {
-                            const xs = ss.filter((x) => x.exercise_id === id);
-                            return <li key={id} className="flex justify-between gap-3"><span className="truncate">{names[id]}</span><span className="shrink-0 tabular text-muted">{xs[0]?.is_skipped ? t.workout.skipped : xs.filter((x) => x.is_completed).map((x) => `${x.reps ?? "–"}×${x.weight_kg != null ? formatNumber(x.weight_kg, 2) : "–"}`).join(", ")}</span></li>;
-                          })}
-                          {s.notes && <li className="mt-1 rounded-[8px] bg-subtle px-2 py-1.5 text-muted">{s.notes}</li>}
-                        </ul>
-                      </details>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <WorkoutHistory sessions={recent} sets={sets} names={names} />
           </CardBody>
         </Card>
       </div>

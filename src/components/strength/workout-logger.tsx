@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { ArrowLeft, ArrowRightLeft, Check, Clock, Dumbbell, ExternalLink, History, MoreHorizontal, Play, Plus, RotateCcw, SkipForward, Trash2, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Check, Clock, Dumbbell, ExternalLink, Flag, Sparkles, History, MoreHorizontal, Play, Plus, RotateCcw, SkipForward, Trash2, Trophy } from "lucide-react";
 import type { ExerciseItem, PDay } from "@/lib/strength/types";
 import type { ExerciseHistory, LoggedSet } from "@/lib/data/strength";
 import { formatReps } from "@/lib/strength/types";
@@ -22,6 +22,7 @@ import { TrendChart } from "@/components/charts/trend-chart";
 import { NumCell } from "./num-cell";
 import { RestTimer, type RestState } from "./rest-timer";
 import { ExercisePicker } from "./exercise-picker";
+import { finishMessage, type FinishContext } from "@/lib/strength/finish";
 
 const W = t.workout;
 type SetType = "warmup" | "working" | "dropset";
@@ -67,10 +68,13 @@ const blankSet = (exercise_id: string, exercise_position: number, position: numb
   reps: null, weight_kg: null, rir: null, is_completed: false, completed_at: null, phReps: from?.reps ?? from?.phReps ?? null, phWeight: from?.weight_kg ?? from?.phWeight ?? null,
 });
 
-export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, library, previous, history, existing }: {
+type SummaryData = { duration: number; volume: number; sets: number; prs: string[]; prevVolume: number; title: string; message: string; goals: string[] };
+
+export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, library, previous, history, existing, finishContext }: {
   owner: string; programId: string; day: PDay; weekNumber: number; exercises: { id: string; name: string; instructions: string | null; media_url: string | null; equipment: string }[];
   library: ExerciseItem[]; previous: Prev; history: Record<string, ExerciseHistory>;
   existing: { id: string; started_at: string | null; finished_at: string | null; status: string; notes: string | null; performed_on: string; sets: LoggedSet[] } | null;
+  finishContext?: FinishContext;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -80,7 +84,7 @@ export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, li
   const [saving, start] = useTransition();
   const [storageError, setStorageError] = useState(false);
   const [queuedDone, setQueuedDone] = useState(false);
-  const [summary, setSummary] = useState<null | { duration: number; volume: number; sets: number; prs: string[]; prevVolume: number }>(null);
+  const [summary, setSummary] = useState<null | SummaryData>(null);
   const [picker, setPicker] = useState<null | { mode: "add" } | { mode: "swap"; ei: number }>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -137,10 +141,18 @@ export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, li
 
   function toggle(s: LogSet, restSeconds: number | null) {
     const done = !s.is_completed;
-    setDraft((d) => ({ ...d, started_at: d.started_at ?? new Date().toISOString(), updated: Date.now(), sets: d.sets.map((x) => (x.key === s.key ? {
-      ...x, is_completed: done, completed_at: done ? new Date().toISOString() : null,
-      reps: done && x.reps == null ? x.phReps ?? null : x.reps, weight_kg: done && x.weight_kg == null ? x.phWeight ?? null : x.weight_kg,
-    } : x)) }));
+    setDraft((d) => {
+      const reps = done && s.reps == null ? s.phReps ?? null : s.reps;
+      const weight = done && s.weight_kg == null ? s.phWeight ?? null : s.weight_kg;
+      return { ...d, started_at: d.started_at ?? new Date().toISOString(), updated: Date.now(), sets: d.sets.map((x) => {
+        if (x.key === s.key) return { ...x, is_completed: done, completed_at: done ? new Date().toISOString() : null, reps, weight_kg: weight };
+        // Like Hevy: the next untouched working sets of this exercise suggest what she just lifted.
+        if (done && s.set_type !== "warmup" && x.exercise_position === s.exercise_position && x.position > s.position && !x.is_completed && x.set_type !== "warmup" && x.weight_kg == null && x.reps == null) {
+          return { ...x, phWeight: weight ?? x.phWeight, phReps: x.prescription_set_id ? x.phReps : reps ?? x.phReps };
+        }
+        return x;
+      }) };
+    });
     if (done && s.set_type !== "warmup") { const sec = restSeconds ?? 90; setRest({ endsAt: Date.now() + sec * 1000, total: sec }); }
   }
 
@@ -180,7 +192,16 @@ export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, li
       })),
     };
     const prevVolume = groups.reduce((a, g) => a + (previous[g.exercise_id]?.sets ?? []).reduce((b, x) => b + (x.weight_kg ?? 0) * (x.reps ?? 0), 0), 0);
-    const result = { duration: elapsed, volume, sets: completed.filter((s) => s.set_type !== "warmup").length, prs: prExercises.map((id) => exMap.get(id)?.name ?? ""), prevVolume };
+    const prs = prExercises.map((id) => exMap.get(id)?.name ?? "");
+    // The heaviest working set (by estimated max) names the next small step.
+    let top: { name: string; weight: number; reps: number; e1: number } | null = null;
+    for (const x of completed) {
+      if (x.set_type === "warmup" || !x.weight_kg || !x.reps) continue;
+      const e1 = estimateOneRepMax(x.weight_kg, x.reps) ?? 0;
+      if (!top || e1 > top.e1) top = { name: exMap.get(x.exercise_id)?.name ?? "", weight: x.weight_kg, reps: x.reps, e1 };
+    }
+    const msg = finishMessage(finishContext ?? { name: "", weekPlanned: 0, weekDoneBefore: 0, streakWeeks: 0, race: null }, { prs, volume, prevVolume, top, hour: new Date().getHours(), date: draft.performed_on });
+    const result: SummaryData = { duration: elapsed, volume, sets: completed.filter((s) => s.set_type !== "warmup").length, prs, prevVolume, ...msg };
     start(async () => {
       try {
         enqueue(owner, payload);
@@ -418,7 +439,7 @@ function ExerciseSheet({ id, onClose, info, h }: { id: string | null; onClose: (
   );
 }
 
-function Summary({ s, dayName, onDone }: { s: { duration: number; volume: number; sets: number; prs: string[]; prevVolume: number }; dayName: string; onDone: () => void }) {
+function Summary({ s, dayName, onDone }: { s: SummaryData; dayName: string; onDone: () => void }) {
   const diff = s.prevVolume > 0 ? Math.round(((s.volume - s.prevVolume) / s.prevVolume) * 100) : null;
   return (
     <div className="mx-auto grid max-w-lg gap-5 py-6 text-center">
@@ -426,7 +447,8 @@ function Summary({ s, dayName, onDone }: { s: { duration: number; volume: number
         className="mx-auto grid size-20 place-items-center rounded-full bg-copper text-on-ink shadow-[var(--shadow-pop)]"><Check className="size-10" strokeWidth={3} /></motion.span>
       <div>
         <div className="eyebrow mb-2">{dayName}</div>
-        <h1 className="font-display text-5xl leading-[1.05]">{t.workout.summaryTitle}</h1>
+        <h1 className="font-display text-4xl leading-[1.05] sm:text-5xl">{s.title || t.workout.summaryTitle}</h1>
+        {s.message && <p className="mx-auto mt-3 max-w-sm text-md leading-relaxed text-ink-2">{s.message}</p>}
       </div>
       <div className="band grid grid-cols-3 gap-2 rounded-[22px] p-5">
         <Stat label={t.workout.elapsed} value={formatDuration(s.duration) || "–"} />
@@ -438,6 +460,19 @@ function Summary({ s, dayName, onDone }: { s: { duration: number; volume: number
         <div className="rounded-[22px] border-[1.5px] border-accent bg-accent-soft p-4 text-left">
           <div className="mb-2 flex items-center gap-2 font-bold text-accent"><Trophy className="size-5" />{t.workout.summaryPrs(s.prs.length)}</div>
           <ul className="grid gap-1 text-sm">{s.prs.map((n) => <li key={n}>{n}</li>)}</ul>
+        </div>
+      )}
+      {s.goals.length > 0 && (
+        <div className="rounded-[22px] border border-line bg-surface p-4 text-left">
+          <div className="eyebrow mb-3 flex items-center gap-1.5 text-3xs text-accent"><Sparkles className="size-3.5" />{t.workout.nextGoals}</div>
+          <ul className="grid gap-2.5">
+            {s.goals.map((goal, i) => (
+              <motion.li key={goal} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + i * 0.12 }} className="flex items-start gap-3 text-sm">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-copper-soft text-copper-ink"><Flag className="size-3" /></span>
+                <span className="min-w-0">{goal}</span>
+              </motion.li>
+            ))}
+          </ul>
         </div>
       )}
       <Button size="lg" onClick={onDone}>{t.workout.doneBtn}</Button>
