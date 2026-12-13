@@ -88,7 +88,7 @@ export function ClientsTable({ clients, periodStart }: { clients: ClientListItem
       {rows.length === 0 ? (
         <EmptyState icon={<Search />} title={t.clients.emptySearch} />
       ) : (
-        <div className="overflow-hidden rounded-[20px] border border-line bg-surface">
+        <div className="overflow-hidden rounded-[22px] border border-line bg-surface">
           {/* Desktop table */}
           <table className="hidden w-full text-left text-sm lg:table">
             <thead className="border-b border-line text-xs font-semibold text-muted">

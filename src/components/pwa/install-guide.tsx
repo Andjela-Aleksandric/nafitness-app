@@ -57,7 +57,7 @@ export function InstallGuide() {
   }
 
   return (
-    <aside className="relative rounded-[20px] border border-line bg-surface p-4 pr-12 text-sm" aria-label="Instalacija aplikacije">
+    <aside className="relative rounded-[22px] border border-line bg-surface p-4 pr-12 text-sm" aria-label="Instalacija aplikacije">
       <p className="font-semibold text-ink">Instaliraj aplikaciju da trening radi i bez signala.</p>
       <p className="mt-1 text-ink-2">{steps}</p>
       {install && (

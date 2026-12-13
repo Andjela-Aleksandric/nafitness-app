@@ -75,7 +75,7 @@ export function AppShell({ role, userName, badges, collapsed: initialCollapsed =
                 {!collapsed && <span className="relative flex-1 truncate">{item.label}</span>}
                 {count ? <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-3xs font-bold text-on-ink tabular", collapsed ? "absolute right-1 top-1 h-4 min-w-4 px-1 text-3xs" : "relative")}>{count}</span> : null}
                 {collapsed && (
-                  <span role="tooltip" className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-[10px] bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink opacity-0 shadow-[var(--shadow-pop)] transition-all duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100 group-focus-visible/nav:opacity-100">{item.label}</span>
+                  <span role="tooltip" className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-[10px] bg-ink px-3 py-1.5 text-xs font-semibold text-on-ink opacity-0 shadow-[var(--shadow-pop)] transition-all duration-200 group-hover/nav:translate-x-0 group-hover/nav:opacity-100 group-focus-visible/nav:opacity-100">{item.label}</span>
                 )}
               </Link>
             );

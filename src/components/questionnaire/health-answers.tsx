@@ -31,7 +31,7 @@ export function HealthAnswers({ submissionId, questions }: { submissionId: strin
   if (!questions.length) return null;
   const labels = new Map(questions.map((question) => [question.id, question]));
   return (
-    <section className="grid gap-3 rounded-[20px] border border-line bg-surface p-5">
+    <section className="grid gap-3 rounded-[22px] border border-line bg-surface p-5">
       <h3 className="flex items-center gap-2 text-sm font-bold"><Lock className="size-4" aria-hidden />{copy.title}</h3>
       {error && <p className="text-sm text-danger" role="alert">{copy.unavailable}</p>}
       {answers === null ? (

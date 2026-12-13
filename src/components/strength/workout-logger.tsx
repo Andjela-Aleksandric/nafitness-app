@@ -238,7 +238,7 @@ export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, li
 
       {/* Live stats */}
       <div className="sticky top-[calc(56px+env(safe-area-inset-top))] z-20 -mx-4 mb-4 px-4 py-2 md:top-2">
-        <div className="band overflow-hidden rounded-[20px] px-4 py-3 shadow-[0_18px_40px_-28px_rgba(14,12,16,0.9)]">
+        <div className="band overflow-hidden rounded-[22px] px-4 py-3 shadow-[0_18px_40px_-28px_rgba(14,12,16,0.9)]">
           <div className="grid grid-cols-3 items-center gap-2">
             <Stat label={W.elapsed} value={draft.started_at ? formatDuration(elapsed) || "0:00" : "–"} icon={<Clock className="size-3.5" />} />
             <Stat label={W.volume} value={`${formatNumber(volume, 0)} kg`} />

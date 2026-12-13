@@ -186,7 +186,7 @@ export function ProgramBuilder({ initial, exercises, clients, clientName, histor
         </div>
       </div>
 
-      <div className="mb-5 grid gap-4 rounded-[20px] border border-line bg-surface p-4 sm:grid-cols-[180px_1fr] sm:p-5">
+      <div className="mb-5 grid gap-4 rounded-[22px] border border-line bg-surface p-4 sm:grid-cols-[180px_1fr] sm:p-5">
         <Field label={t.strength.startDate} htmlFor="start_date"><Input id="start_date" type="date" value={tree.start_date ?? ""} onChange={(e) => update((x) => ({ ...x, start_date: e.target.value || null }))} /></Field>
         <Field label={t.common.description} htmlFor="desc" optional><Textarea id="desc" rows={1} value={tree.description ?? ""} onChange={(e) => update((x) => ({ ...x, description: e.target.value || null }))} maxLength={2000} className="min-h-11" /></Field>
       </div>
@@ -217,7 +217,7 @@ export function ProgramBuilder({ initial, exercises, clients, clientName, histor
       <div className="grid gap-4">
         <AnimatePresence initial={false}>
           {week?.days.map((d, di) => (
-            <motion.section key={d.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} className="rounded-[22px] border border-line bg-surface">
+            <motion.section key={d.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} className="min-w-0 rounded-[22px] border border-line bg-surface">
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
                 <span className="grid size-7 place-items-center rounded-full bg-ink text-xs font-bold text-on-ink">{di + 1}</span>
                 <input aria-label={t.strength.dayName} value={d.name} maxLength={80} onChange={(e) => updDay(d.id, (x) => ({ ...x, name: e.target.value }))}
@@ -237,7 +237,7 @@ export function ProgramBuilder({ initial, exercises, clients, clientName, histor
                 {d.exercises.map((e, ei) => {
                   const ex = exMap.get(e.exercise_id);
                   return (
-                    <div key={e.id} className={cn("rounded-[16px] border border-line p-3", e.superset_group && "border-l-4 border-l-accent")}>
+                    <div key={e.id} className={cn("min-w-0 rounded-[16px] border border-line p-3", e.superset_group && "border-l-4 border-l-accent")}>
                       <div className="mb-2.5 flex items-start gap-2">
                         {e.superset_group && <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-accent text-3xs font-bold text-on-ink">{e.superset_group}</span>}
                         <div className="min-w-0 flex-1">
@@ -311,7 +311,7 @@ export function ProgramBuilder({ initial, exercises, clients, clientName, histor
             </motion.section>
           ))}
         </AnimatePresence>
-        {week && week.days.length === 0 && <p className="rounded-[20px] border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">{t.strength.noDays}</p>}
+        {week && week.days.length === 0 && <p className="rounded-[22px] border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">{t.strength.noDays}</p>}
         {week && <Button type="button" variant="secondary" size="lg" disabled={week.days.length >= 7}
           onClick={() => updWeek(week.id, (w) => ({ ...w, days: [...w.days, { id: uid(), day_of_week: null, position: w.days.length, name: `Trening ${String.fromCharCode(65 + w.days.length)}`, notes: null, exercises: [] }] }))}>
           <Plus className="size-4" />{t.strength.addDay}</Button>}

@@ -31,7 +31,7 @@ export function AnswersView({ template, answers, files, compareTo, highlight }: 
         const qs = s.questions.filter((q) => isVisible(q, answers, codes));
         if (!qs.length) return null;
         return (
-          <section key={s.id} className="rounded-[20px] border border-line bg-surface p-5 sm:p-6">
+          <section key={s.id} className="rounded-[22px] border border-line bg-surface p-5 sm:p-6">
             <h3 className="mb-4 text-sm font-bold tracking-tight">{s.title}</h3>
             <dl className="grid gap-4">
               {qs.map((q) => {

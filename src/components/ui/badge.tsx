@@ -17,9 +17,9 @@ export type BadgeTone = keyof typeof tones;
 
 export function Badge({ tone = "neutral", dot, className, children }: { tone?: BadgeTone; dot?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 leading-tight sm:whitespace-nowrap text-3xs font-medium uppercase tracking-[0.08em] transition-colors", tones[tone], className)}>
+    <span className={cn("inline-flex min-h-6 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 leading-tight text-3xs font-medium uppercase tracking-[0.08em] transition-colors", tones[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
-      {children}
+      <span className="min-w-0 truncate">{children}</span>
     </span>
   );
 }

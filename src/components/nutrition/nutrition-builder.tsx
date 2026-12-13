@@ -113,7 +113,7 @@ export function NutritionBuilder({ initial, foods, templates, clients, clientNam
         </div>
       </div>
 
-      <section className="mb-5 grid gap-4 rounded-[20px] border border-line bg-surface p-4 sm:p-5">
+      <section className="mb-5 grid gap-4 rounded-[22px] border border-line bg-surface p-4 sm:p-5">
         <div className="text-sm font-bold">{t.nutrition.targets}</div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div className="grid gap-1 text-2xs font-semibold text-muted">
@@ -219,7 +219,7 @@ export function NutritionBuilder({ initial, foods, templates, clients, clientNam
         }} />
       <Modal open={tplOpen} onOpenChange={setTplOpen} title={t.nutrition.mealTemplates}>
         {templates.length === 0 ? <p className="text-sm text-muted">{t.nutrition.noTemplates}</p> : (
-          <ul className="-mx-2 grid">
+          <ul className="-mx-2 grid [&>*]:min-w-0">
             {templates.map((tp) => (
               <li key={tp.id}><button type="button" onClick={() => { updDay((d) => ({ ...d, meals: [...d.meals, cloneMeal(tp)] })); setTplOpen(false); }} className="flex w-full items-center justify-between gap-3 rounded-[12px] px-2 py-2.5 text-left hover:bg-hover">
                 <span className="font-semibold">{tp.name}</span><MacroLine m={mealMacros(tp, foodMap)} />

@@ -94,7 +94,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
             position="popper"
             sideOffset={6}
             collisionPadding={12}
-            className="z-[80] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[18px] border border-line bg-surface p-1.5 shadow-[var(--shadow-pop)] data-[state=open]:animate-[dd-in_.22s_cubic-bezier(.2,.7,.2,1)] data-[state=closed]:animate-[dd-out_.12s_ease-in]"
+            className="z-[80] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[16px] border border-line bg-surface p-1.5 shadow-[var(--shadow-pop)] data-[state=open]:animate-[dd-in_.22s_cubic-bezier(.2,.7,.2,1)] data-[state=closed]:animate-[dd-out_.12s_ease-in]"
           >
             <S.Viewport className="max-h-[inherit]">
               {options.map((o) => (
@@ -102,7 +102,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                   key={o.value}
                   value={toRadix(o.value)}
                   disabled={o.disabled}
-                  className="group/item relative flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-[12px] py-2 pl-3 pr-9 text-sm text-ink outline-none transition-[background-color,padding] duration-150 data-[disabled]:opacity-40 data-[highlighted]:bg-hover data-[highlighted]:pl-4 data-[state=checked]:font-bold"
+                  className="group/item relative flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-[12px] py-2 pl-3 pr-9 text-sm text-ink outline-none transition-[background-color,padding] duration-200 data-[disabled]:opacity-40 data-[highlighted]:bg-hover data-[highlighted]:pl-4 data-[state=checked]:font-bold"
                 >
                   <S.ItemText>{o.label || "–"}</S.ItemText>
                   <S.ItemIndicator className="absolute right-2.5 grid size-5 place-items-center rounded-full bg-copper">

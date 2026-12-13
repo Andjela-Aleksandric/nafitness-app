@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="h-px w-28 bg-[linear-gradient(90deg,transparent,var(--color-accent),transparent)]" />
           <p className="text-2xs tracking-[0.3em] uppercase text-muted">Snaga. Zdravlje. Progres.</p>
         </div>
-        <div className="animate-rise rounded-[24px] border border-line bg-surface/80 p-6 backdrop-blur shadow-[var(--shadow-card)] [animation-delay:80ms] sm:p-8">{children}</div>
+        <div className="animate-rise rounded-[22px] border border-line bg-surface/80 p-6 backdrop-blur shadow-[var(--shadow-card)] [animation-delay:80ms] sm:p-8">{children}</div>
       </div>
     </main>
   );

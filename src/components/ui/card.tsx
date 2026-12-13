@@ -5,7 +5,7 @@ export function Card({ className, interactive, ...props }: React.HTMLAttributes<
   return (
     <div
       className={cn(
-        "min-w-0 rounded-[20px] border border-line bg-surface shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong",
+        "min-w-0 rounded-[22px] border border-line bg-surface shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-200 hover:border-line-strong",
         interactive && "lift blob hover:border-ink",
         className,
       )}

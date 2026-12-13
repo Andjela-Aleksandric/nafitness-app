@@ -170,7 +170,7 @@ export function TimeInput(props: BaseProps) {
       <P.Root open={open} onOpenChange={setOpen}>
         <P.Trigger id={props.id} disabled={props.disabled} aria-label={props["aria-label"]} className={cn(triggerCls, props.className)}>
           <span className={cn("tabular", !value && "text-faint")}>{value || "--:--"}</span>
-          <Clock className="size-4 shrink-0 text-muted transition-all duration-300 group-hover/dt:text-accent group-data-[state=open]/dt:rotate-[360deg] group-data-[state=open]/dt:text-accent" />
+          <Clock className="size-4 shrink-0 text-muted transition-all duration-200 group-hover/dt:text-accent group-data-[state=open]/dt:rotate-[360deg] group-data-[state=open]/dt:text-accent" />
         </P.Trigger>
         <P.Portal>
           <P.Content align="start" sideOffset={6} collisionPadding={12} className={cn(panelCls, "w-[196px]")}>

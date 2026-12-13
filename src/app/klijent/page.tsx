@@ -6,7 +6,7 @@ import { requireClient } from "@/lib/auth";
 import { getClientTasks, getClientWeek, type WeekItem } from "@/lib/data/client-home";
 import { t } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
-import { firstName, formatDate, formatNumber, formatDayAndHour, formatWeekdayDate, greeting, addDays } from "@/lib/utils/format";
+import { firstName, formatDate, formatDateRange, formatNumber, formatDayAndHour, formatWeekdayDate, greeting, addDays } from "@/lib/utils/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { HeroBand, HeroStat } from "@/components/ui/hero";
 import { ProgressRing } from "@/components/ui/progress";
@@ -68,10 +68,10 @@ export default async function ClientHome() {
         {
           id: "summary", label: t.rings.title,
           content: hasPlan && (
-            <section className="band rounded-[20px] p-3 sm:p-4">
+            <section className="band rounded-[22px] p-3 sm:p-4">
               <div className="stagger grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                 {week.history[0] && (
-                  <div className="col-span-2 rounded-[20px] border border-band-line bg-band-2 p-4 transition-colors duration-200 hover:border-accent sm:p-5">
+                  <div className="col-span-2 rounded-[22px] border border-band-line bg-band-2 p-4 transition-colors duration-200 hover:border-accent sm:p-5">
                     <div className="mb-3 flex items-baseline justify-between gap-3"><span className="eyebrow text-3xs text-band-muted">{t.rings.title}</span>{s && <span className="font-medium text-3xs text-band-muted">{H.weekOf(s.weekNo, s.weeks)}</span>}</div>
                     <WeekRings week={week.history[0]} />
                   </div>
@@ -88,7 +88,7 @@ export default async function ClientHome() {
           id: "week", label: H.weekPlan,
           content: (s || r) && (
             <Card>
-              <CardHeader title={H.weekPlan} description={`${H.weekPlanDesc} · ${formatDate(week.start)} – ${formatDate(addDays(week.start, 6))}`}
+              <CardHeader title={H.weekPlan} description={`${H.weekPlanDesc} · ${formatDateRange(week.start, addDays(week.start, 6))}`}
                 action={<WeekLegend />} />
               <CardBody className="pt-4">
                 <WeekStrip week={week} />
@@ -147,7 +147,7 @@ export default async function ClientHome() {
             )}
 
             <Card>
-              <CardHeader title={H.checkinStatus} description={`${formatDate(checkin.period.start)} – ${formatDate(checkin.period.end)}`}
+              <CardHeader title={H.checkinStatus} description={formatDateRange(checkin.period.start, checkin.period.end)}
                 action={checkin.status !== "notDue" ? <CheckinBadge status={checkin.status} /> : undefined} />
               <CardBody>
                 <p className="flex items-center gap-2 text-sm text-muted"><CalendarClock className="size-4" />{checkinText}</p>

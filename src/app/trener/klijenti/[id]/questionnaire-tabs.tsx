@@ -5,7 +5,7 @@ import { getCheckinSeries } from "@/lib/data/checkins";
 import { getSubmission, getTemplateById, listFiles, listSubmissions, signFiles } from "@/lib/data/questionnaire";
 import { t } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
-import { formatDate, formatWeekdayDate } from "@/lib/utils/format";
+import { formatDate, formatDateRange, formatWeekdayDate } from "@/lib/utils/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -119,11 +119,11 @@ export async function CheckinsTab({ clientId }: { clientId: string }) {
         <CardHeader title={t.checkins.history} />
         <CardBody>
           {list.length === 0 ? <p className="text-sm text-muted">{t.checkins.noHistory}</p> : (
-            <ul className="-mx-2 grid">
+            <ul className="-mx-2 grid [&>*]:min-w-0">
               {list.map((s) => (
                 <li key={s.id}>
                   <Link href={`/trener/izvestaji/${s.id}`} className="flex items-center gap-2 rounded-[12px] px-2 py-2.5 text-sm hover:bg-hover">
-                    <span className="flex-1 font-semibold tabular">{formatDate(s.period_start)} – {formatDate(s.period_end)}</span>
+                    <span className="min-w-0 flex-1 whitespace-nowrap font-semibold tabular">{formatDateRange(s.period_start, s.period_end)}</span>
                     <CheckinBadge status={s.status} /><ChevronRight className="size-4 text-faint" />
                   </Link>
                 </li>

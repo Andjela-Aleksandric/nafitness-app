@@ -35,7 +35,7 @@ export function FoodLibrary({ foods }: { foods: Food[] }) {
         <Button variant={archived ? "primary" : "secondary"} onClick={() => setArchived(!archived)}><Archive className="size-4" />{t.clients.filters.archived}</Button>
       </div>
       {list.length === 0 ? <EmptyState icon={<Search />} title={t.foods.empty} /> : (
-        <div className="overflow-hidden rounded-[20px] border border-line bg-surface">
+        <div className="overflow-hidden rounded-[22px] border border-line bg-surface">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead><tr className="border-b border-line text-left text-xs text-muted">

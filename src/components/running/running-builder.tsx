@@ -114,7 +114,7 @@ export function RunningBuilder({ initial, clients, clientName }: { initial: Runn
         </div>
       </div>
 
-      <div className="mb-5 grid gap-4 rounded-[20px] border border-line bg-surface p-4 sm:grid-cols-[180px_1fr] sm:p-5">
+      <div className="mb-5 grid gap-4 rounded-[22px] border border-line bg-surface p-4 sm:grid-cols-[180px_1fr] sm:p-5">
         <Field label={t.strength.startDate} htmlFor="r_start"><Input id="r_start" type="date" value={tree.start_date ?? ""} onChange={(e) => update((x) => ({ ...x, start_date: e.target.value || null }))} /></Field>
         <Field label={t.common.description} htmlFor="r_desc" optional><Textarea id="r_desc" rows={1} className="min-h-11" value={tree.description ?? ""} onChange={(e) => update((x) => ({ ...x, description: e.target.value || null }))} /></Field>
       </div>
@@ -226,7 +226,7 @@ export function RunningBuilder({ initial, clients, clientName }: { initial: Runn
             );
           })}
         </AnimatePresence>
-        {week && week.workouts.length === 0 && <p className="rounded-[20px] border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">{t.running.noWorkouts}</p>}
+        {week && week.workouts.length === 0 && <p className="rounded-[22px] border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">{t.running.noWorkouts}</p>}
         {week && <Button variant="secondary" size="lg" disabled={week.workouts.length >= 14} onClick={() => updWeek((w) => ({ ...w, workouts: [...w.workouts, { id: uid(), day_of_week: null, scheduled_date: null, workout_type: "easy", title: t.running.types.easy, notes: null, position: w.workouts.length, segments: [newSegment("main", 0)] }] }))}><Plus className="size-4" />{t.running.addWorkout}</Button>}
       </div>
 
