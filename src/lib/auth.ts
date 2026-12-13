@@ -22,15 +22,15 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
  * Falls back to Supabase Auth when the cookie cannot be read.
  */
 async function currentUser(supabase: Supabase): Promise<{ id: string; email: string | null } | null> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (token) {
-    try {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) {
       const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
       const claims = JSON.parse(Buffer.from(part, "base64").toString("utf8")) as { sub?: string; email?: string; exp?: number };
       if (claims.sub && (!claims.exp || claims.exp * 1000 > Date.now())) return { id: claims.sub, email: claims.email ?? null };
-    } catch { /* fall through to Supabase Auth */ }
-  }
+    }
+  } catch { /* fall through to Supabase Auth */ }
   const { data: { user } } = await supabase.auth.getUser();
   return user ? { id: user.id, email: user.email ?? null } : null;
 }
