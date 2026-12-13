@@ -71,7 +71,7 @@ export default async function ClientWorkoutsPage({ searchParams }: { searchParam
         <CardHeader title={t.workout.history} />
         <CardBody>
           {sessions.filter((s) => s.status === "completed").length === 0 ? <p className="text-sm text-muted">{t.workout.noHistory}</p> : (
-            <ul className="-mx-2 grid">
+            <ul className="-mx-2 grid [&>*]:min-w-0">
               {sessions.filter((s) => s.status === "completed").slice(0, 15).map((s) => {
                 const ss = sets.filter((x) => x.session_id === s.id && x.is_completed);
                 const vol = totalVolume(ss);

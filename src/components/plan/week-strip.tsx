@@ -19,7 +19,7 @@ export function WeekStrip({ week, hrefFor }: { week: Pick<ClientWeek, "days" | "
                 const empty = d.items.length === 0;
                 return (
                   <div key={d.date} style={{ animationDelay: `${i * 50}ms` }}
-                    className={cn("group/day flex min-h-[188px] w-[150px] shrink-0 snap-start animate-rise flex-col rounded-[20px] border-[1.5px] p-3 transition-all duration-200 lg:w-auto",
+                    className={cn("group/day flex min-h-[188px] w-[150px] shrink-0 snap-start animate-rise flex-col rounded-[22px] border-[1.5px] p-3 transition-all duration-200 lg:w-auto",
                       isToday ? "band border-ink shadow-[0_20px_40px_-24px_rgba(14,12,16,0.9)]" : "border-line bg-surface hover:-translate-y-1 hover:border-line-strong",
                       past && !isToday && "opacity-80")}>
                     <div className="mb-3 flex items-baseline justify-between">

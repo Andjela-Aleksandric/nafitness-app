@@ -161,7 +161,7 @@ export function QuestionnaireForm({
           animate={{ opacity: 1, x: 0 }}
           exit={reduce ? undefined : { opacity: 0, x: dir * -24 }}
           transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
-          className="rounded-[24px] border border-line bg-surface p-5 sm:p-7"
+          className="rounded-[22px] border border-line bg-surface p-5 sm:p-7"
         >
           {section && (
             <div className="grid gap-7">

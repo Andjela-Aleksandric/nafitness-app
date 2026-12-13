@@ -6,7 +6,7 @@ import { requireCoach } from "@/lib/auth";
 import { getCoachDashboard, type WeekRow } from "@/lib/data/dashboard";
 import { t } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
-import { firstName, formatDate, formatDateTime, formatNumber, greeting, relativeDays } from "@/lib/utils/format";
+import { firstName, formatDate, formatDateRange, formatDateTime, formatNumber, greeting, relativeDays } from "@/lib/utils/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +60,7 @@ export default async function CoachDashboard() {
           id: "attention", label: D.needsAttention,
           content: (
             <Card>
-            <CardHeader title={D.needsAttention} description={`${formatDate(period.start)} – ${formatDate(period.end)}`} />
+            <CardHeader title={D.needsAttention} description={formatDateRange(period.start, period.end)} />
             <CardBody>
               {attention.length === 0 ? (
                 <EmptyState icon={<Sparkles />} title={D.needsAttentionEmpty} className="border-0 py-8" />

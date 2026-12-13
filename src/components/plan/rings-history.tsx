@@ -16,7 +16,7 @@ export function RingsHistory({ rows, tone = "light", size = 84 }: { rows: WeekHi
         const current = i === ordered.length - 1;
         return (
           <div key={w.start} style={{ animationDelay: `${i * 40}ms` }}
-            className={cn("flex min-w-[104px] flex-1 animate-rise flex-col items-center gap-2 rounded-[18px] border px-2 py-3 transition-all hover:-translate-y-0.5",
+            className={cn("flex min-w-[104px] flex-1 animate-rise flex-col items-center gap-2 rounded-[16px] border px-2 py-3 transition-all hover:-translate-y-0.5",
               current ? (tone === "dark" ? "border-accent bg-band-2" : "border-ink bg-surface") : tone === "dark" ? "border-band-line" : "border-line bg-surface hover:border-line-strong")}>
             <Rings size={size} delay={i * 0.05} track="color-mix(in srgb, var(--color-ink) 9%, transparent)"
               rings={[{ value: w.rings.strength, color: c.strength, label: t.rings.strength }, { value: w.rings.cardio, color: c.cardio, label: t.rings.cardio }, { value: w.rings.food, color: c.food, label: t.rings.food }]} />

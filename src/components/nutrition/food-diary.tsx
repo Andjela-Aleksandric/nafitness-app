@@ -77,7 +77,7 @@ export function FoodDiary({ date, today, entries, water, targets, foods, recent,
       </div>
 
       {/* Summary */}
-      <section className="band relative isolate overflow-hidden rounded-[26px] p-5 sm:p-7">
+      <section className="band relative isolate overflow-hidden rounded-[22px] p-5 sm:p-7">
         <div className="eyebrow eyebrow-line mb-4 text-band-muted">{label}{future && ` · ${L.planned}`}</div>
         <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
           <div className="flex items-center justify-center gap-5 sm:justify-start">

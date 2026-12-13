@@ -37,7 +37,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
         const w = await getClientWeek(viewer.client.id, { snapshot: false, historyWeeks: 8, startDate: viewer.client.start_date });
         return (
           <div className="grid gap-4 [&>*]:min-w-0">
-            <section className="band rounded-[26px] p-5 sm:p-7">
+            <section className="band rounded-[22px] p-5 sm:p-7">
               <div className="eyebrow eyebrow-line mb-1 text-band-muted">{t.rings.title}</div>
               <p className="mb-5 text-sm text-band-muted">{t.rings.help}</p>
               {w.history[0] && <WeekRings week={w.history[0]} size={200} />}

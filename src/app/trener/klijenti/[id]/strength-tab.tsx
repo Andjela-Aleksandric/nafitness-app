@@ -25,7 +25,7 @@ export async function ProgramsCard({ clientId, table, basePath, title }: { clien
       <CardHeader title={title} action={<Link href={`${basePath}/novi?klijent=${clientId}`} className={buttonVariants({ size: "sm" })}><Plus className="size-4" />{t.common.add}</Link>} />
       <CardBody>
         {!data?.length ? <p className="text-sm text-muted">{t.profile.overview.noPrograms}</p> : (
-          <ul className="-mx-2 grid">
+          <ul className="-mx-2 grid [&>*]:min-w-0">
             {data.map((p) => (
               <li key={p.id as string}>
                 <Link href={`${basePath}/${p.id}`} className="flex items-center gap-2 rounded-[12px] px-2 py-2.5 hover:bg-hover">

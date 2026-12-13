@@ -3,7 +3,7 @@ import { ChevronRight, ClipboardCheck } from "lucide-react";
 import { requireCoach } from "@/lib/auth";
 import { listCheckinsForCoach } from "@/lib/data/checkins";
 import { t } from "@/lib/i18n/sr";
-import { formatDate, formatDateTime } from "@/lib/utils/format";
+import { formatDate, formatDateRange, formatDateTime } from "@/lib/utils/format";
 import { lastPeriods } from "@/lib/utils/periods";
 import { getCheckinWindow } from "@/lib/data/settings";
 import { PageHeader } from "@/components/ui/page-header";
@@ -28,7 +28,7 @@ export default async function CoachCheckinsPage({ searchParams }: { searchParams
   return (
     <>
       <PageHeader title={t.checkins.title} description={t.checkins.coachSubtitle}
-        action={<PeriodSelect value={period.start} options={periods.map((p) => ({ value: p.start, label: `${formatDate(p.start)} – ${formatDate(p.end)}` }))} />} />
+        action={<PeriodSelect value={period.start} options={periods.map((p) => ({ value: p.start, label: formatDateRange(p.start, p.end) }))} />} />
       <div className="mb-5">
         <LinkTabs layoutId="checkin-tabs" active={tab} items={[
           { key: "toReview", label: `${t.checkins.toReview} · ${data.toReview.length}`, href: q("toReview") },
@@ -38,7 +38,7 @@ export default async function CoachCheckinsPage({ searchParams }: { searchParams
       </div>
       {tab !== "missing" ? (
         (tab === "toReview" ? data.toReview : data.reviewed).length === 0 ? <EmptyState icon={<ClipboardCheck />} title={t.checkins.empty} /> : (
-          <ul className="stagger overflow-hidden rounded-[20px] border border-line bg-surface">
+          <ul className="stagger overflow-hidden rounded-[22px] border border-line bg-surface">
             {(tab === "toReview" ? data.toReview : data.reviewed).map((r) => (
               <li key={r.id} className="border-b border-line/70 last:border-0">
                 <Link href={`/trener/izvestaji/${r.id}`} className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-hover sm:px-5">
@@ -55,7 +55,7 @@ export default async function CoachCheckinsPage({ searchParams }: { searchParams
           </ul>
         )
       ) : data.missing.length === 0 ? <EmptyState icon={<ClipboardCheck />} title={t.checkins.empty} /> : (
-        <ul className="stagger overflow-hidden rounded-[20px] border border-line bg-surface">
+        <ul className="stagger overflow-hidden rounded-[22px] border border-line bg-surface">
           {data.missing.map((c) => (
             <li key={c.id} className="flex items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 sm:px-5">
               <Link href={`/trener/klijenti/${c.id}?tab=checkins`} className="flex min-w-0 flex-1 items-center gap-3">

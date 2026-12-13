@@ -7,7 +7,7 @@ import { WeekLegend, WeekStrip } from "@/components/plan/week-strip";
 import { ComplianceTable } from "@/components/plan/compliance-table";
 import type { ClientRow, NoteRow, ProgramSummary, SubmissionRow } from "@/lib/data/types";
 import { t } from "@/lib/i18n/sr";
-import { ageFromBirthDate, formatDate, formatNumber } from "@/lib/utils/format";
+import { ageFromBirthDate, formatDate, formatDateRange, formatNumber } from "@/lib/utils/format";
 import { formatPhone } from "@/lib/utils/phone";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/page-header";
@@ -107,7 +107,7 @@ export async function OverviewTab({ client, pinned }: { client: ClientRow; pinne
             <div className="mb-1.5 text-xs text-muted">{t.profile.overview.lastCheckin}</div>
             {lastCheckin ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold tabular">{formatDate(lastCheckin.period_start)} – {formatDate(lastCheckin.period_end)}</span>
+                <span className="font-semibold tabular">{formatDateRange(lastCheckin.period_start, lastCheckin.period_end)}</span>
                 <CheckinBadge status={lastCheckin.status} />
               </div>
             ) : <span className="text-muted">{t.checkins.noHistory}</span>}

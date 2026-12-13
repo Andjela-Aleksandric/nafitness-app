@@ -44,7 +44,7 @@ export function ExerciseLibrary({ exercises, muscles }: { exercises: ExerciseIte
       {list.length === 0 ? <EmptyState icon={<Search />} title={t.exercises.empty} /> : (
         <ul className="stagger grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((e) => (
-            <li key={e.id} className="group lift flex flex-col rounded-[18px] border border-line bg-surface p-4 hover:border-line-strong">
+            <li key={e.id} className="group lift flex flex-col rounded-[16px] border border-line bg-surface p-4 hover:border-line-strong">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="font-bold leading-tight">{e.name}</div>

@@ -31,6 +31,13 @@ export function formatDate(value: string | Date | null | undefined): string {
   return `${p.d}.${p.m}.${p.y}.`;
 }
 
+/** 26.10. – 1.11.2026. (the year once when both dates share it) */
+export function formatDateRange(from: string | Date | null | undefined, to: string | Date | null | undefined): string {
+  if (!from || !to) return formatDate(from ?? to);
+  const a = toParts(from), b = toParts(to);
+  return a.y === b.y ? `${a.d}.${a.m}. – ${formatDate(to)}` : `${formatDate(from)} – ${formatDate(to)}`;
+}
+
 /** 9.11. (no year) */
 export function formatDateShort(value: string | Date | null | undefined): string {
   if (!value) return "";

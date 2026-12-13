@@ -68,7 +68,7 @@ export async function ProgressTab({ clientId }: { clientId: string }) {
   return (
     <div className="grid gap-4 [&>*]:min-w-0">
       {/* Consistency hero */}
-      <section className="band relative isolate overflow-hidden rounded-[26px] p-5 sm:p-7">
+      <section className="band relative isolate overflow-hidden rounded-[22px] p-5 sm:p-7">
         <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="min-w-0">
             <div className="eyebrow eyebrow-line mb-4 text-band-muted">{P.thisWeek}</div>
@@ -76,7 +76,7 @@ export async function ProgressTab({ clientId }: { clientId: string }) {
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {kpis.map((k) => (
-              <div key={k.label} className="rounded-[18px] border border-band-line bg-band-2 p-3.5 transition-all hover:-translate-y-0.5 hover:border-accent">
+              <div key={k.label} className="rounded-[16px] border border-band-line bg-band-2 p-3.5 transition-all hover:-translate-y-0.5 hover:border-accent">
                 <div className="eyebrow text-3xs text-band-muted">{k.label}</div>
                 <div className="mt-1.5 font-display text-3xl leading-none tabular">{k.value}</div>
                 {k.delta && <div className={cn("mt-1.5 font-medium text-3xs", k.good == null ? "text-band-muted" : k.good ? "text-success" : "text-warning")}>{k.delta}</div>}
@@ -119,7 +119,7 @@ export async function ProgressTab({ clientId }: { clientId: string }) {
               const s = analytics.e1rm[p.exercise_id];
               const gain = s.at(-1)!.value - s[0].value;
               return (
-                <div key={p.exercise_id} className="rounded-[18px] border border-line p-4">
+                <div key={p.exercise_id} className="rounded-[16px] border border-line p-4">
                   <div className="truncate font-bold">{exName.get(p.exercise_id) ?? ""}</div>
                   <div className="mt-1 flex items-baseline gap-2"><span className="font-display text-3xl leading-none tabular">{formatNumber(s.at(-1)!.value, 1)} kg</span><span className={cn("font-medium text-2xs", gain >= 0 ? "text-copper-ink" : "text-accent")}>{signed(gain)} kg</span></div>
                   <div className="mt-2"><TrendChart data={s} unit="kg" height={120} ariaLabel={exName.get(p.exercise_id) ?? ""} color={RING_COLORS.light.strength} /></div>

@@ -31,14 +31,14 @@ export function HeroStat({ label, value, hint, href, accent, children }: { label
         <span className="eyebrow text-3xs text-band-muted">{label}</span>
         {href && <ArrowUpRight className="size-4 text-band-muted transition-all duration-200 group-hover/hs:-translate-y-0.5 group-hover/hs:translate-x-0.5 group-hover/hs:text-accent" />}
       </div>
-      <div className={cn("mt-3 font-display text-5xl leading-none tabular sm:text-6xl", accent === "rasp" && "text-accent", accent === "copper" && "text-copper")}>
+      <div className={cn("mt-3 whitespace-nowrap font-display text-[clamp(1.75rem,24cqw,3.5rem)] leading-none tabular", accent === "rasp" && "text-accent", accent === "copper" && "text-copper")}>
         {typeof value === "number" ? <CountUp value={value} /> : value}
       </div>
       {hint && <div className="mt-2 text-xs text-band-muted">{hint}</div>}
       {children}
     </>
   );
-  const cls = "group/hs relative rounded-[20px] border border-band-line bg-band-2 p-4 transition-all duration-200 hover:-translate-y-1 hover:border-accent sm:p-5";
+  const cls = "group/hs @container relative min-w-0 rounded-[22px] border border-band-line bg-band-2 p-4 transition-all duration-200 hover:-translate-y-1 hover:border-accent sm:p-5";
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 

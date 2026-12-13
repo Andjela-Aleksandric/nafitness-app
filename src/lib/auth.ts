@@ -13,18 +13,40 @@ export interface Viewer {
   client: { id: string; full_name: string; status: string; start_date: string; phone_e164: string | null; birth_date: string | null } | null;
 }
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Who is signed in. The middleware has already checked this request's token with Supabase Auth
+ * (and refreshed it), so pages read it from the cookie instead of asking Supabase Auth again.
+ * Every query still sends this token, so the database rejects a token that is not genuine.
+ * Falls back to Supabase Auth when the cookie cannot be read.
+ */
+async function currentUser(supabase: Supabase): Promise<{ id: string; email: string | null } | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) {
+      const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const claims = JSON.parse(Buffer.from(part, "base64").toString("utf8")) as { sub?: string; email?: string; exp?: number };
+      if (claims.sub && (!claims.exp || claims.exp * 1000 > Date.now())) return { id: claims.sub, email: claims.email ?? null };
+    }
+  } catch { /* fall through to Supabase Auth */ }
+  const { data: { user } } = await supabase.auth.getUser();
+  return user ? { id: user.id, email: user.email ?? null } : null;
+}
+
 /** The signed-in user with role and (for clients) their client record. Cached per request. */
 export const getAuthenticatedViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) return null;
-  const { data: profile } = await supabase.from("profiles").select("id, role, full_name, email, phone").eq("id", user.id).maybeSingle();
+  // Both lookups at once: a coach simply has no client row.
+  const [{ data: profile }, { data: clientRow }] = await Promise.all([
+    supabase.from("profiles").select("id, role, full_name, email, phone").eq("id", user.id).maybeSingle(),
+    supabase.from("clients").select("id, full_name, status, start_date, phone_e164, birth_date").eq("user_id", user.id).maybeSingle(),
+  ]);
   if (!profile) return null;
-  let client: Viewer["client"] = null;
-  if (profile.role === "client") {
-    const { data } = await supabase.from("clients").select("id, full_name, status, start_date, phone_e164, birth_date").eq("user_id", user.id).maybeSingle();
-    client = data ?? null;
-  }
+  const client: Viewer["client"] = profile.role === "client" ? clientRow ?? null : null;
   return {
     userId: user.id,
     email: user.email ?? profile.email ?? "",

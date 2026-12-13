@@ -5,7 +5,7 @@ import { getClientTasks } from "@/lib/data/client-home";
 import { getMeasurements } from "@/lib/data/clients";
 import { listSubmissions } from "@/lib/data/questionnaire";
 import { t } from "@/lib/i18n/sr";
-import { formatDate, formatNumber, formatDayAndHour } from "@/lib/utils/format";
+import { formatDate, formatDateRange, formatNumber, formatDayAndHour } from "@/lib/utils/format";
 import { TrendChart } from "@/components/charts/trend-chart";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody } from "@/components/ui/card";
@@ -58,11 +58,11 @@ export default async function ClientCheckinsPage() {
       {history.filter((h) => h.status !== "draft").length === 0 ? (
         <EmptyState icon={<ClipboardCheck />} title={t.checkins.noHistory} />
       ) : (
-        <ul className="stagger overflow-hidden rounded-[20px] border border-line bg-surface">
+        <ul className="stagger overflow-hidden rounded-[22px] border border-line bg-surface">
           {history.filter((h) => h.status !== "draft").map((h) => (
             <li key={h.id} className="border-b border-line/70 last:border-0">
               <Link href={`/klijent/izvestaji/${h.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-hover">
-                <span className="flex-1 font-semibold tabular">{formatDate(h.period_start)} – {formatDate(h.period_end)}</span>
+                <span className="min-w-0 flex-1 whitespace-nowrap font-semibold tabular">{formatDateRange(h.period_start, h.period_end)}</span>
                 <CheckinBadge status={h.status} />
                 <ChevronRight className="size-4 text-faint" />
               </Link>
@@ -72,7 +72,7 @@ export default async function ClientCheckinsPage() {
       )}
 
       {weights.length > 1 && (
-        <details className="group mt-6 rounded-[20px] border border-line bg-surface">
+        <details className="group mt-6 rounded-[22px] border border-line bg-surface">
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             <span className="flex-1">Jutarnja kilaža iz izveštaja</span>
             <span className="text-muted tabular">{formatNumber(Number(weights[weights.length - 1].value), 1)} kg</span>

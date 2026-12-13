@@ -22,7 +22,7 @@ import { ActivityForm } from "./activity-form";
 export function WorkoutCard({ w, done, onLog }: { w: RWorkout; done: boolean; onLog?: () => void }) {
   const dist = estimateWorkoutDistanceM(w.segments), dur = estimateWorkoutDurationS(w.segments);
   return (
-    <div className={cn("lift rounded-[18px] border p-4", done ? "border-success/30 bg-success-soft/40" : "border-line bg-surface")}>
+    <div className={cn("lift rounded-[16px] border p-4", done ? "border-success/30 bg-success-soft/40" : "border-line bg-surface")}>
       <div className="mb-2 flex items-start justify-between gap-2">
         <div>
           <div className="font-bold">{w.title}</div>
@@ -102,19 +102,23 @@ export function RunningView({ tree, currentWeek, activities, clientId, canDelete
         <CardHeader title={t.running.activities} action={<Button size="sm" onClick={() => { setPreset(undefined); setAdding(true); }}><Plus className="size-4" />{t.running.addActivity}</Button>} />
         <CardBody>
           {activities.length === 0 ? <EmptyState icon={<Footprints />} title={t.running.noActivities} className="border-0 py-6" /> : (
-            <ul className="-mx-2 grid">
+            <ul className="-mx-2 grid [&>*]:min-w-0">
               {activities.slice(0, showAll ? 60 : 8).map((x) => (
-                <li key={x.id} className="flex items-center gap-3 rounded-[12px] px-2 py-2.5 hover:bg-hover">
+                <li key={x.id} className="flex min-w-0 items-center gap-2 rounded-[12px] px-2 py-2.5 transition-colors duration-200 hover:bg-hover sm:gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{x.title || t.nav.client.running}</div>
-                    <div className="text-xs text-muted">{formatDate(x.performed_on)} · {t.running.sources[x.source]}{x.avg_hr ? ` · ${x.avg_hr} otk/min` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""}</div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-semibold">{x.title || t.nav.client.running}</span>
+                      <span className="shrink-0 font-bold tabular">{formatNumber(x.distance_m / 1000, 2)} km</span>
+                    </div>
+                    <div className="mt-0.5 flex items-start justify-between gap-3 text-xs text-muted">
+                      <span className="min-w-0">{formatDate(x.performed_on)} · {t.running.sources[x.source]}{x.avg_hr ? ` · ${x.avg_hr} otk/min` : ""}{x.rpe ? ` · RPE ${x.rpe}` : ""}</span>
+                      <span className="shrink-0 tabular">{formatDuration(x.duration_s)} · {formatPace(paceSecondsPerKm(x.distance_m, x.duration_s))}</span>
+                    </div>
                   </div>
-                  <div className="text-right tabular">
-                    <div className="font-bold">{formatNumber(x.distance_m / 1000, 2)} km</div>
-                    <div className="text-xs text-muted">{formatDuration(x.duration_s)} · {formatPace(paceSecondsPerKm(x.distance_m, x.duration_s))}</div>
+                  <div className="flex shrink-0 items-center">
+                    <Button variant="ghost" size="icon-sm" aria-label={t.common.edit} onClick={() => setEditing(x)}><Pencil /></Button>
+                    {canDelete && <Button variant="ghost" size="icon-sm" aria-label={t.common.delete} onClick={() => setDeleting(x)}><Trash2 /></Button>}
                   </div>
-                  <Button variant="ghost" size="icon-sm" aria-label={t.common.edit} onClick={() => setEditing(x)}><Pencil /></Button>
-                  {canDelete && <Button variant="ghost" size="icon-sm" aria-label={t.common.delete} onClick={() => setDeleting(x)}><Trash2 /></Button>}
                 </li>
               ))}
               {activities.length > 8 && <li className="pt-2 text-center"><Button size="sm" variant="secondary" onClick={() => setShowAll(!showAll)}>{showAll ? t.common.showLess : t.common.showAll}</Button></li>}

@@ -742,7 +742,7 @@ export const t = {
     programWeek: (n: number) => `Nedelja ${n}`,
     volume: "Obim",
     duration: "Trajanje",
-    sets: "Serija",
+    sets: "serija",
     pr: "Lični rekord",
     prShort: "PR",
     colSet: "Serija",
@@ -972,7 +972,7 @@ export const t = {
     weekDesc: "Unos iz dnevnika u poslednjih 7 dana",
     avg: "Prosek",
     day: "Dan",
-    noLogs: "Klijent još nije unosio hranu u dnevnik.",
+    noLogs: "Klijentkinja još nije unosila hranu u dnevnik.",
     edit: "Izmeni količinu",
   },
 

@@ -30,12 +30,12 @@ export function PageHeader({ title, description, action, eyebrow, className }: {
 
 export function StatCard({ label, value, hint, icon, className, tone = "rasp" }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: React.ReactNode; className?: string; tone?: "rasp" | "copper" }) {
   return (
-    <div className={cn("group/stat lift blob rounded-[22px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] hover:border-ink", tone === "copper" && "blob-copper", className)}>
+    <div className={cn("group/stat @container lift blob min-w-0 rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] hover:border-ink sm:p-5", tone === "copper" && "blob-copper", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="eyebrow">{label}</span>
-        {icon && <span className="text-faint transition-all duration-300 group-hover/stat:rotate-[-8deg] group-hover/stat:scale-110 group-hover/stat:text-accent [&_svg]:size-4">{icon}</span>}
+        {icon && <span className="text-faint transition-all duration-200 group-hover/stat:rotate-[-8deg] group-hover/stat:scale-110 group-hover/stat:text-accent [&_svg]:size-4">{icon}</span>}
       </div>
-      <div className="mt-3 font-display text-5xl leading-none tabular text-ink">{typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value}</div>
+      <div className="mt-3 whitespace-nowrap font-display text-[clamp(1.75rem,24cqw,2.75rem)] leading-none tabular text-ink">{typeof value === "string" || typeof value === "number" ? <CountUp value={value} /> : value}</div>
       {hint && <div className="mt-2 text-xs text-muted">{hint}</div>}
     </div>
   );
