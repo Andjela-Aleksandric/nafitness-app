@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowDown, ArrowUp, Copy, MoreHorizontal, Plus, Trash2, X, CopyPlus, Play, CheckCircle2, Archive, LayoutTemplate } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, MoreHorizontal, Plus, Trash2, X, CopyPlus, Play, CheckCircle2, Archive, LayoutTemplate, History, Wand2 } from "lucide-react";
 import type { ExerciseItem, PDay, PExercise, ProgramTree, PSet, PWeek, SetType } from "@/lib/strength/types";
 import { t } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
@@ -19,6 +19,8 @@ import { useToast } from "@/components/ui/toast";
 import { copyProgramAction, deleteProgramAction, saveProgramAction, setProgramStatusAction } from "@/app/trener/trening/actions";
 import { ExercisePicker } from "./exercise-picker";
 import { NumCell } from "./num-cell";
+import { recentE1RM, roundTo, suggestSets, suggestWeight, type ExerciseLog } from "@/lib/strength/suggest";
+import { formatNumber } from "@/lib/utils/format";
 
 const uid = () => crypto.randomUUID();
 const statusTone = { draft: "neutral", active: "success", completed: "info", archived: "outline" } as const;
@@ -34,11 +36,20 @@ function renumber(tree: ProgramTree): ProgramTree {
   };
 }
 
+/** Trims names and drops a half-typed tempo, so validation never rejects a save. */
+function cleanTree(tree: ProgramTree): ProgramTree {
+  return { ...tree, weeks: tree.weeks.map((w) => ({ ...w, days: w.days.map((d) => ({ ...d, name: d.name.trim() || "Trening", exercises: d.exercises.map((e) => ({ ...e, tempo: e.tempo && e.tempo.length === 4 ? e.tempo : null })) })) })) };
+}
+
+const P = t.strength.planner;
+type FillOptions = { mode: "progression" | "percent"; percent: number; stepCompound: number; stepOther: number; onlyEmpty: boolean };
+const DEFAULT_FILL: FillOptions = { mode: "progression", percent: 75, stepCompound: 2.5, stepOther: 1, onlyEmpty: false };
+
 function cloneDay(d: PDay): PDay {
   return { ...d, id: uid(), exercises: d.exercises.map((e) => ({ ...e, id: uid(), sets: e.sets.map((s) => ({ ...s, id: uid() })) })) };
 }
 
-export function ProgramBuilder({ initial, exercises, clients, clientName }: { initial: ProgramTree; exercises: ExerciseItem[]; clients: { id: string; full_name: string }[]; clientName: string | null }) {
+export function ProgramBuilder({ initial, exercises, clients, clientName, history = {} }: { initial: ProgramTree; exercises: ExerciseItem[]; clients: { id: string; full_name: string }[]; clientName: string | null; history?: ExerciseLog }) {
   const router = useRouter();
   const { toast } = useToast();
   const [tree, setTree] = useState<ProgramTree>(initial);
@@ -47,6 +58,8 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
   const [picker, setPicker] = useState<{ dayId: string } | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
   const [progOpen, setProgOpen] = useState(false);
+  const [fillOpen, setFillOpen] = useState(false);
+  const hasHistory = Object.keys(history).length > 0;
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [saving, startSave] = useTransition();
   const [busy, startBusy] = useTransition();
@@ -66,20 +79,19 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
   const updSet = (did: string, eid: string, sid: string, patch: Partial<PSet>) => updEx(did, eid, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === sid ? { ...s, ...patch } : s)) }));
 
   const save = () => startSave(async () => {
-    const clean = { ...tree, weeks: tree.weeks.map((w) => ({ ...w, days: w.days.map((d) => ({ ...d, name: d.name.trim() || "Trening", exercises: d.exercises.map((e) => ({ ...e, tempo: e.tempo && e.tempo.length === 4 ? e.tempo : null })) })) })) };
-    const res = await saveProgramAction(clean);
+    const res = await saveProgramAction(cleanTree(tree));
     if (res.ok) { setDirty(false); toast(t.strength.saved); router.refresh(); } else toast(res.error, "error");
   });
 
   const setStatus = (status: ProgramTree["status"], msg: string) => startBusy(async () => {
-    if (dirty) { const r = await saveProgramAction(tree); if (!r.ok) { toast(r.error, "error"); return; } setDirty(false); }
+    if (dirty) { const r = await saveProgramAction(cleanTree(tree)); if (!r.ok) { toast(r.error, "error"); return; } setDirty(false); }
     const res = await setProgramStatusAction(tree.id, status);
     if (res.ok) { setTree((x) => ({ ...x, status })); toast(msg); router.refresh(); } else toast(res.error, "error");
   });
 
   const [publishOpen, setPublishOpen] = useState(false);
   const publish = (date: string) => startBusy(async () => {
-    if (dirty) { const r = await saveProgramAction(tree); if (!r.ok) { toast(r.error, "error"); return; } setDirty(false); }
+    if (dirty) { const r = await saveProgramAction(cleanTree(tree)); if (!r.ok) { toast(r.error, "error"); return; } setDirty(false); }
     const r = await setProgramStatusAction(tree.id, "active", "training_programs", date);
     if (!r.ok) { toast(r.error, "error"); return; }
     setTree((x) => ({ ...x, status: "active", start_date: date }));
@@ -114,6 +126,25 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
     });
     setWeekIdx(weekIdx + 1);
     setProgOpen(false);
+  }
+
+  const stepFor = (exerciseId: string, o: FillOptions) => (exMap.get(exerciseId)?.exercise_type === "compound" ? o.stepCompound : o.stepOther);
+
+  /** Fills the working-set weights of one exercise (or the whole week) from the client's history. */
+  const fillExercise = (e: PExercise, o: FillOptions, factor: number): PExercise => {
+    const got = suggestSets(history[e.exercise_id], e.sets, { mode: o.mode, percent: o.percent, increment: stepFor(e.exercise_id, o), factor });
+    return { ...e, sets: e.sets.map((s, i) => (got[i] && !(o.onlyEmpty && s.weight_kg != null) ? { ...s, weight_kg: Math.min(500, got[i]!.weight) } : s)) };
+  };
+  function fillWeek(o: FillOptions) {
+    const factor = week.is_deload ? 0.9 : 1;
+    let n = 0;
+    for (const d of week.days) for (const e of d.exercises) {
+      const after = fillExercise(e, o, factor);
+      after.sets.forEach((s, i) => { if (s.weight_kg !== e.sets[i].weight_kg) n++; });
+    }
+    updWeek(week.id, (w) => ({ ...w, days: w.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => fillExercise(e, o, factor)) })) }));
+    setFillOpen(false);
+    toast(P.filled(n));
   }
 
   const addExercise = (dayId: string, ex: ExerciseItem) => updDay(dayId, (d) => ({
@@ -178,6 +209,7 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
             {t.strength.deload}
           </label>
           <Button size="sm" variant="secondary" onClick={() => setProgOpen(true)} disabled={!week.days.length}><Copy className="size-4" />{t.strength.copyNextWeek}</Button>
+          {hasHistory && <Button size="sm" variant="secondary" onClick={() => setFillOpen(true)} disabled={!week.days.length}><Wand2 className="size-4" />{P.fillWeek}</Button>}
           {tree.weeks.length > 1 && <Button size="sm" variant="ghost" onClick={() => { update((x) => ({ ...x, weeks: x.weeks.filter((w) => w.id !== week.id) })); setWeekIdx(Math.max(0, weekIdx - 1)); }}><Trash2 className="size-4" />{t.strength.removeWeek}</Button>}
         </div>
       )}
@@ -216,6 +248,9 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
                         <Button variant="ghost" size="icon-sm" aria-label={t.strength.moveDown} onClick={() => updDay(d.id, (x) => ({ ...x, exercises: move(x.exercises, ei, 1) }))} disabled={ei === d.exercises.length - 1}><ArrowDown /></Button>
                         <Button variant="ghost" size="icon-sm" aria-label={t.strength.removeExercise} onClick={() => updDay(d.id, (x) => ({ ...x, exercises: x.exercises.filter((y) => y.id !== e.id) }))}><X /></Button>
                       </div>
+
+                      {tree.client_id && <HistoryLine log={history[e.exercise_id]} exercise={e} step={stepFor(e.exercise_id, DEFAULT_FILL)} deload={week.is_deload}
+                        onApply={() => updDay(d.id, (x) => ({ ...x, exercises: x.exercises.map((y) => (y.id === e.id ? fillExercise(y, DEFAULT_FILL, week.is_deload ? 0.9 : 1) : y)) }))} />}
 
                       <div className="mb-2 grid grid-cols-3 gap-2 sm:grid-cols-[110px_110px_110px_1fr]">
                         <label className="grid gap-1 text-3xs font-semibold text-muted">{t.strength.superset}
@@ -285,6 +320,7 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
       <SaveBar dirty={dirty} saving={saving} onSave={save} />
 
       <ExercisePicker open={!!picker} onOpenChange={(o) => !o && setPicker(null)} exercises={exercises} onPick={(ex) => picker && addExercise(picker.dayId, ex)} />
+      <FillDialog open={fillOpen} onOpenChange={setFillOpen} deload={!!week?.is_deload} onApply={fillWeek} />
       <ProgressionDialog open={progOpen} onOpenChange={setProgOpen} onApply={copyToNextWeek} />
       <CopyDialog open={copyOpen} onOpenChange={setCopyOpen} clients={clients} defaultName={tree.name}
         onCopy={(clientId, name) => startBusy(async () => {
@@ -295,6 +331,61 @@ export function ProgramBuilder({ initial, exercises, clients, clientName }: { in
         onConfirm={() => startBusy(async () => { const r = await deleteProgramAction(tree.id); if (r.ok) { toast(t.strength.deleted); setDirty(false); router.replace("/trener/trening"); } else toast(r.error, "error"); })} />
       <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} defaultDate={tree.start_date} loading={busy} onPublish={publish} />
     </div>
+  );
+}
+
+function HistoryLine({ log, exercise, step, deload, onApply }: { log: ExerciseLog[string] | undefined; exercise: PExercise; step: number; deload: boolean; onApply: () => void }) {
+  const last = log?.[0];
+  if (!last) return <p className="mb-2.5 flex items-center gap-1.5 text-xs text-faint"><History className="size-3.5" />{P.noHistory}</p>;
+  const first = exercise.sets.find((s) => s.set_type === "working");
+  const sug = first ? suggestWeight(log, first, { increment: step }) : null;
+  const e1rm = recentE1RM(log);
+  const weight = sug ? (deload ? roundTo(sug.weight * 0.9, step) : sug.weight) : null;
+  return (
+    <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] bg-subtle px-3 py-2 text-xs">
+      <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-2">
+        <History className="size-3.5 shrink-0 text-muted" />
+        <b>{P.last}</b><span className="text-muted">{formatDate(last.date)}</span>
+        <span className="tabular">{last.sets.map((x) => `${x.weight_kg != null ? formatNumber(x.weight_kg, 2) : "–"}×${x.reps ?? "–"}`).join(" · ")}</span>
+      </span>
+      {e1rm != null && <span className="tabular text-muted">{P.e1rm} {formatNumber(e1rm, 1)} kg</span>}
+      {weight != null && sug && (
+        <button type="button" onClick={onApply} title={P.reason[sug.reason]}
+          className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 font-semibold text-accent transition-colors hover:bg-accent hover:text-on-ink">
+          <Wand2 className="size-3.5" />{P.suggest}: {formatNumber(weight, 2)} kg
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FillDialog({ open, onOpenChange, deload, onApply }: { open: boolean; onOpenChange: (o: boolean) => void; deload: boolean; onApply: (o: FillOptions) => void }) {
+  const [o, setO] = useState<FillOptions>(DEFAULT_FILL);
+  const set = (patch: Partial<FillOptions>) => setO((x) => ({ ...x, ...patch }));
+  return (
+    <Modal open={open} onOpenChange={onOpenChange} title={P.fillTitle} description={P.fillHelp} size="sm"
+      footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>{t.common.cancel}</Button><Button onClick={() => onApply(o)}><Wand2 className="size-4" />{P.apply}</Button></>}>
+      <div className="grid gap-4">
+        <div className="grid gap-2" role="radiogroup">
+          {(["progression", "percent"] as const).map((m) => (
+            <label key={m} className={cn("flex cursor-pointer gap-3 rounded-[14px] border p-3", o.mode === m ? "border-accent bg-accent-soft/40" : "border-line")}>
+              <input type="radio" name="fill_mode" checked={o.mode === m} onChange={() => set({ mode: m })} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
+              <span><span className="block text-sm font-semibold">{m === "progression" ? P.modeProgression : P.modePercent}</span>
+                <span className="block text-xs text-muted">{m === "progression" ? P.modeProgressionHelp : P.modePercentHelp}</span></span>
+            </label>
+          ))}
+        </div>
+        {o.mode === "percent" && <label className="grid gap-1.5 text-xs font-semibold">{P.percent}<NumCell label={P.percent} value={o.percent} min={30} max={100} integer onChange={(v) => set({ percent: v ?? 75 })} className="h-11" /></label>}
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1.5 text-xs font-semibold">{P.stepCompound}<NumCell label={P.stepCompound} value={o.stepCompound} min={0.5} max={20} step={0.25} onChange={(v) => set({ stepCompound: v ?? 2.5 })} className="h-11" /></label>
+          <label className="grid gap-1.5 text-xs font-semibold">{P.stepOther}<NumCell label={P.stepOther} value={o.stepOther} min={0.5} max={20} step={0.25} onChange={(v) => set({ stepOther: v ?? 1 })} className="h-11" /></label>
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={o.onlyEmpty} onChange={(e) => set({ onlyEmpty: e.target.checked })} className="size-4 accent-[var(--color-accent)]" />{P.onlyEmpty}
+        </label>
+        {deload && <p className="rounded-[12px] bg-info-soft px-3 py-2 text-xs text-info">{P.deloadNote}</p>}
+      </div>
+    </Modal>
   );
 }
 

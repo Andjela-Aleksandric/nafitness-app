@@ -48,7 +48,8 @@ export function WorkoutProgress({ sessions, sets, names }: {
     const map = new Map<string, { key: string; name: string; items: typeof sessions }>();
     for (const s of sessions) {
       if (s.status !== "completed") continue;
-      const key = s.training_day_id ?? `name:${s.name}`;
+      // Every program week has its own day ids, so the same workout is matched by its name.
+      const key = s.name.trim().toLocaleLowerCase("sr");
       const entry = map.get(key);
       if (entry) entry.items.push(s);
       else map.set(key, { key, name: s.name, items: [s] });

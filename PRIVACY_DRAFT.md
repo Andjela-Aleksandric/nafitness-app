@@ -12,7 +12,7 @@ Aplikacija služi za vođenje plana treninga i ishrane, beleženje aktivnosti i 
 
 **Šta se obrađuje i zašto.** Koristimo podatke naloga i kontakt podatke, planove i evidenciju treninga i ishrane, nedeljne izveštaje, zdravstvene odgovore, informacije o ciklusu i fotografije koje odlučite da podelite. Služe za vođenje treninga i ishrane, prilagođavanje plana i praćenje napretka. [Potvrditi obavezne i opcione stavke i pravni osnov za svaku svrhu.]
 
-**Ko vidi podatke.** Anđela i Natalija imaju pristup podacima klijentkinja za vođenje treninga i ishrane. Obe vide treninge, ishranu, zdravstvene odgovore, podatke o ciklusu i fotografije. Obe mogu da menjaju planove treninga i ishrane. Za trenerske naloge je obavezna potvrda u dva koraka.
+**Ko vidi podatke.** Anđela i Natalija imaju pristup podacima klijentkinja za vođenje treninga i ishrane. Obe vide treninge, ishranu, zdravstvene odgovore, podatke o ciklusu i fotografije. Obe mogu da menjaju planove treninga i ishrane.
 
 **Gde se obrađuju i koliko se čuvaju.** [Potvrditi obrađivače, lokacije i rokove za bazu, fajlove, rezervne kopije, hosting, logove i mejlove. Navesti pravni osnov i zaštitne mere za eventualne međunarodne prenose.]
 

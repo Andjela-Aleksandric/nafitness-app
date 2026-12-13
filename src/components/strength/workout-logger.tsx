@@ -48,6 +48,20 @@ function fromPlan(day: PDay, previous: Prev): LogSet[] {
   });
 }
 
+/** "3× 8-10 · 60 kg · RIR 2": the plan for one exercise, with the weight the coach set. */
+function planSummary(e: PDay["exercises"][number]): string {
+  const work = e.sets.filter((s) => s.set_type !== "warmup");
+  const first = work[0];
+  const kg = work.flatMap((s) => (s.weight_kg != null && s.weight_kg > 0 ? [s.weight_kg] : []));
+  const lo = kg.length ? Math.min(...kg) : null, hi = kg.length ? Math.max(...kg) : null;
+  const rir = e.sets.find((s) => s.rir != null)?.rir;
+  return [
+    `${work.length}× ${formatReps(first?.reps_min ?? null, first?.reps_max ?? null)}`,
+    lo != null && hi != null ? `${formatNumber(lo, 2)}${hi !== lo ? `–${formatNumber(hi, 2)}` : ""} kg` : null,
+    rir != null ? `RIR ${formatNumber(rir)}` : null,
+  ].filter(Boolean).join(" · ");
+}
+
 const blankSet = (exercise_id: string, exercise_position: number, position: number, from?: LogSet): LogSet => ({
   key: crypto.randomUUID(), exercise_id, prescription_set_id: null, exercise_position, position, set_type: from?.set_type === "warmup" ? "working" : from?.set_type ?? "working", target: null,
   reps: null, weight_kg: null, rir: null, is_completed: false, completed_at: null, phReps: from?.reps ?? from?.phReps ?? null, phWeight: from?.weight_kg ?? from?.phWeight ?? null,
@@ -274,7 +288,7 @@ export function WorkoutLogger({ owner, programId, day, weekNumber, exercises, li
                 </Dropdown>
               </div>
               {e?.notes && <p className="mb-2 rounded-[12px] bg-accent-soft/50 px-3 py-2 text-xs text-ink-2">{e.notes}</p>}
-              {e && e.sets.length > 0 && <p className="mb-2 text-2xs text-muted"><b className="text-ink-2">{W.planLine}:</b> {e.sets.filter((s) => s.set_type !== "warmup").length}× {formatReps(e.sets.find((s) => s.set_type !== "warmup")?.reps_min ?? null, e.sets.find((s) => s.set_type !== "warmup")?.reps_max ?? null)}{e.sets.find((s) => s.rir != null)?.rir != null ? ` · RIR ${e.sets.find((s) => s.rir != null)!.rir}` : ""}</p>}
+              {e && e.sets.length > 0 && <p className="mb-2 text-2xs text-muted"><b className="text-ink-2">{W.planLine}:</b> {planSummary(e)}</p>}
               {!skipped && (
                 <div className="grid gap-1">
                   <div className="grid grid-cols-[38px_1fr_76px_64px_44px] items-center gap-1.5 px-0.5 font-medium text-3xs uppercase tracking-[0.08em] text-muted">

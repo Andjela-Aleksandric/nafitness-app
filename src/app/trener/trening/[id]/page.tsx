@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireCoach } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getProgramTree, listExercises } from "@/lib/data/strength";
+import { getProgramTree, getSessionSets, listExercises, listSessions } from "@/lib/data/strength";
+import { buildExerciseLog, type ExerciseLog } from "@/lib/strength/suggest";
 import { t } from "@/lib/i18n/sr";
 import { ProgramBuilder } from "@/components/strength/program-builder";
 
@@ -14,11 +15,17 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   if (!tree) notFound();
   const supabase = await createClient();
   const { data: clients } = await supabase.from("clients").select("id, full_name").neq("status", "archived").order("full_name");
+  // What the client has lifted so far, so weights can be planned from it.
+  let history: ExerciseLog = {};
+  if (tree.client_id) {
+    const sessions = (await listSessions(tree.client_id, { limit: 60 })).filter((s) => s.status === "completed");
+    history = buildExerciseLog(sessions, await getSessionSets(sessions.map((s) => s.id)));
+  }
   const clientName = tree.client_id ? (clients ?? []).find((c) => c.id === tree.client_id)?.full_name ?? null : null;
   return (
     <>
       <Link href={tree.client_id ? `/trener/klijenti/${tree.client_id}?tab=strength` : "/trener/trening"} className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft className="size-4" />{clientName ?? t.strength.programsTitle}</Link>
-      <ProgramBuilder initial={tree} exercises={exercises} clients={(clients ?? []) as { id: string; full_name: string }[]} clientName={clientName as string | null} />
+      <ProgramBuilder initial={tree} exercises={exercises} clients={(clients ?? []) as { id: string; full_name: string }[]} clientName={clientName as string | null} history={history} />
     </>
   );
 }

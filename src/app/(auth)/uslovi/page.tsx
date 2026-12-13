@@ -22,7 +22,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
         <h2 className="font-bold text-ink">Uslovi korišćenja</h2>
         <p>Aplikacija služi za plan treninga i ishrane, upis aktivnosti i nedeljne izveštaje. Pristup je ličan i aktivira se pozivnicom.</p>
         <h2 className="font-bold text-ink">Politika privatnosti</h2>
-        <p>Anđela i Natalija imaju pristup podacima koje unesete radi vođenja treninga i ishrane. Obe vide evidenciju treninga i obroka, zdravstvene odgovore, informacije o ciklusu i fotografije koje podelite. Oba trenerska naloga koriste potvrdu u dva koraka.</p>
+        <p>Anđela i Natalija imaju pristup podacima koje unesete radi vođenja treninga i ishrane. Obe vide evidenciju treninga i obroka, zdravstvene odgovore, informacije o ciklusu i fotografije koje podelite.</p>
       </section>
       <form action={acceptTermsAction} className="grid gap-3">
         <input type="hidden" name="version" value={TERMS_VERSION} />
