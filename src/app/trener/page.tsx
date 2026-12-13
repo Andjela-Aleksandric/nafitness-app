@@ -68,12 +68,12 @@ export default async function CoachDashboard() {
               {attention.length === 0 ? (
                 <EmptyState icon={<Sparkles />} title={D.needsAttentionEmpty} className="border-0 py-8" />
               ) : (
-                <ul className="stagger -mx-2 grid">
+                <ul className="stagger -mx-2 grid [&>*]:min-w-0">
                   {attention.slice(0, 10).map((a) => (
-                    <li key={a.client.id} className="row-hover group flex items-center gap-3 rounded-[16px] px-3 py-2.5">
+                    <li key={a.client.id} className="row-hover group flex min-w-0 items-center gap-3 rounded-[16px] px-3 py-2.5">
                       <Link href={`/trener/klijenti/${a.client.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                         <Avatar name={a.client.full_name} size={40} />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="truncate font-semibold transition-colors group-hover:text-accent">{a.client.full_name}</div>
                           <div className="mt-1 flex flex-wrap gap-1">
                             {a.reasons.map((r) => (

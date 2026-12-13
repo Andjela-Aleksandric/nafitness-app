@@ -2,15 +2,15 @@ import { Check, ChevronRight, Dumbbell, Moon } from "lucide-react";
 import { requireClient } from "@/lib/auth";
 import { getActiveProgramId, getProgramTree, getSessionSets, listExercises, listSessions } from "@/lib/data/strength";
 import { currentWeekNumber, formatReps } from "@/lib/strength/types";
-import { totalVolume } from "@/lib/utils/training";
 import { t } from "@/lib/i18n/sr";
 import { cn } from "@/lib/utils/cn";
-import { formatDate, formatNumber, todayISO } from "@/lib/utils/format";
+import { todayISO } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { LinkTabs } from "@/components/ui/tabs";
+import { WorkoutHistory } from "@/components/strength/workout-history";
 
 export const metadata = { title: t.nav.client.workouts };
 
@@ -70,23 +70,7 @@ export default async function ClientWorkoutsPage({ searchParams }: { searchParam
       <Card>
         <CardHeader title={t.workout.history} />
         <CardBody>
-          {sessions.filter((s) => s.status === "completed").length === 0 ? <p className="text-sm text-muted">{t.workout.noHistory}</p> : (
-            <ul className="-mx-2 grid [&>*]:min-w-0">
-              {sessions.filter((s) => s.status === "completed").slice(0, 15).map((s) => {
-                const ss = sets.filter((x) => x.session_id === s.id && x.is_completed);
-                const vol = totalVolume(ss);
-                return (
-                  <li key={s.id} className="flex items-center gap-3 rounded-[12px] px-2 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold">{s.name}</div>
-                      <div className="text-xs text-muted">{formatDate(s.performed_on)} · {ss.length} {t.workout.sets}</div>
-                    </div>
-                    <span className="text-sm font-semibold tabular">{vol ? `${formatNumber(vol, 0)} kg` : ""}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <WorkoutHistory sessions={sessions.slice(0, 15)} sets={sets} names={exName} hrefFor={(s) => (s.training_day_id ? `/klijent/treninzi/${s.training_day_id}` : null)} />
         </CardBody>
       </Card>
     </>
