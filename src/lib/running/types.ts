@@ -5,6 +5,8 @@ export interface RSegment {
   id: string; position: number; segment_type: SegmentType; repeat_count: number; duration_s: number | null; distance_m: number | null;
   pace_min_s_km: number | null; pace_max_s_km: number | null; hr_min: number | null; hr_max: number | null; power_min: number | null; power_max: number | null;
   recovery_s: number | null; instructions: string | null;
+  /** Perceived effort range 1-10 and a zone label, both optional. */
+  rpe_min?: number | null; rpe_max?: number | null; zone?: string | null;
 }
 export interface RWorkout { id: string; day_of_week: number | null; scheduled_date: string | null; workout_type: WorkoutType; title: string; notes: string | null; position: number; segments: RSegment[] }
 export interface RWeek { id: string; week_number: number; target_km: number | null; target_minutes: number | null; notes: string | null; workouts: RWorkout[] }

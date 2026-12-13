@@ -19,6 +19,7 @@ import { Dropdown, DropdownContent, DropdownItem, DropdownSeparator, DropdownTri
 import { useToast } from "@/components/ui/toast";
 import { NumCell } from "@/components/strength/num-cell";
 import { Segmented } from "@/components/ui/tabs";
+import { SegmentCard, SegmentFields, WorkoutProfile } from "./segment-ui";
 import { deleteProgramAction, setProgramStatusAction } from "@/app/trener/trening/actions";
 import { copyRunningProgramAction, saveRunningProgramAction } from "@/app/trener/trcanje/actions";
 import { TimeCell } from "./time-cell";
@@ -26,12 +27,21 @@ import { TimeCell } from "./time-cell";
 const uid = () => crypto.randomUUID();
 const statusTone = { draft: "neutral", active: "success", completed: "info", archived: "outline" } as const;
 const TYPES = Object.keys(t.running.types) as WorkoutType[];
-const SEG_TYPES = Object.keys(t.running.segmentTypes) as SegmentType[];
 
 const newSegment = (type: SegmentType, position: number): RSegment => ({
   id: uid(), position, segment_type: type, repeat_count: 1, duration_s: null, distance_m: null,
   pace_min_s_km: null, pace_max_s_km: null, hr_min: null, hr_max: null, power_min: null, power_max: null, recovery_s: null, instructions: null,
+  rpe_min: null, rpe_max: null, zone: null,
 });
+/** The classic structure: 10 min warm-up in easy zone 2, the run itself, 10 min cool-down. */
+const withWarmCool = (segs: RSegment[]): RSegment[] => {
+  const main = segs.length ? segs : [{ ...newSegment("main", 0), duration_s: 1800, zone: "Zona 3", rpe_min: 6, rpe_max: 7 }];
+  return [
+    { ...newSegment("warmup", 0), duration_s: 600, zone: "niža Zona 2", rpe_min: 3, rpe_max: 4 },
+    ...main.map((x) => ({ ...x, segment_type: x.segment_type === "main" && segs.length <= 1 ? "main" as const : x.segment_type })),
+    { ...newSegment("cooldown", 0), duration_s: 600, zone: "Zona 1", rpe_min: 2, rpe_max: 3 },
+  ].map((x, i) => ({ ...x, position: i }));
+};
 
 function renumber(tree: RunningTree): RunningTree {
   return { ...tree, weeks: tree.weeks.map((w, i) => ({ ...w, week_number: i + 1, workouts: w.workouts.map((x, j) => ({ ...x, position: j, segments: x.segments.map((s, k) => ({ ...s, position: k })) })) })) };
@@ -177,44 +187,34 @@ export function RunningBuilder({ initial, clients, clientName }: { initial: Runn
                   </div>
                 </div>
                 <div className="grid gap-3 p-3 sm:p-4">
+                  {w.segments.some((x) => x.duration_s || x.distance_m) && (
+                    <div className="grid gap-1.5">
+                      <WorkoutProfile segments={w.segments} />
+                      <div className="text-2xs text-muted">{t.running.totalEst}: <strong className="tabular text-ink">{[dist > 0 ? `~${formatNumber(dist / 1000, 1)} km` : null, dur > 0 ? formatDuration(dur) : null].filter(Boolean).join(" · ") || "–"}</strong></div>
+                    </div>
+                  )}
                   <p className="text-xs text-muted">{t.running.segmentTargetRequired}</p>
                   {isSimple(w) ? (
                     <SimpleRun w={w} zones={tree.zones} onChange={(seg) => updWo(w.id, (x) => ({ ...x, segments: seg ? [seg] : [] }))}
-                      onSplit={() => updWo(w.id, (x) => ({ ...x, segments: x.segments.length ? x.segments : [newSegment("main", 0)] }))} forceStructured={(id) => setStructured((m) => ({ ...m, [id]: true }))} />
+                      onSplit={() => updWo(w.id, (x) => ({ ...x, segments: withWarmCool(x.segments) }))} forceStructured={(id) => setStructured((m) => ({ ...m, [id]: true }))} />
                   ) : (
                   <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs text-muted">{t.running.estimate}: <strong className="tabular text-ink">{[dist > 0 ? `${formatNumber(dist / 1000, 1)} km` : null, dur > 0 ? formatDuration(dur) : null].filter(Boolean).join(" · ") || "–"}</strong></div>
+                    <span />
                     <button type="button" onClick={() => { setStructured((m) => ({ ...m, [w.id]: false })); updWo(w.id, (x) => ({ ...x, segments: [mergeSegments(x.segments)] })); }}
                       className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted ring-1 ring-line transition-colors hover:text-ink hover:ring-ink"><Minimize2 className="size-3.5" />{t.running.merge}</button>
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[940px] text-sm">
-                      <thead><tr className="text-left text-3xs font-semibold text-muted">
-                        <th className="w-36 py-1">{t.running.part}</th><th className="w-16 py-1 pr-2">{t.running.repeatShort}</th><th className="w-24 py-1">{t.running.distance} (m)</th><th className="w-20 py-1">{t.running.duration}</th>
-                        <th className="w-36 py-1">{t.running.pace} (min/km)</th><th className="w-32 py-1">{t.running.heartRate}</th><th className="w-20 py-1">{t.running.recovery}</th><th className="py-1">{t.running.instructions}</th><th className="w-8" />
-                      </tr></thead>
-                      <tbody>
-                        {w.segments.map((s) => (
-                          <tr key={s.id} className="align-top">
-                            <td className="py-1 pr-1.5"><NativeSelect aria-label={t.common.status} value={s.segment_type} onChange={(e) => updSeg(w.id, s.id, { segment_type: e.target.value as SegmentType })} className="h-9 px-2 text-xs">{SEG_TYPES.map((k) => <option key={k} value={k}>{t.running.segmentTypes[k]}</option>)}</NativeSelect>
-                              {tree.zones.length > 0 && <NativeSelect aria-label={t.running.zones} value="" onChange={(e) => { const z = tree.zones[Number(e.target.value)]; if (z) updSeg(w.id, s.id, { pace_min_s_km: z.pace_min, pace_max_s_km: z.pace_max, hr_min: z.hr_min, hr_max: z.hr_max }); }} className="mt-1 h-8 px-2 text-2xs"><option value="">{t.running.applyZone}</option>{tree.zones.map((z, k) => <option key={k} value={k}>{z.name}</option>)}</NativeSelect>}
-                            </td>
-                            <td className="py-1 pr-1.5"><NumCell label={t.running.repeat} value={s.repeat_count} min={1} max={50} integer onChange={(v) => updSeg(w.id, s.id, { repeat_count: v ?? 1 })} /></td>
-                            <td className="py-1 pr-1.5"><NumCell label={t.running.distance} value={s.distance_m} min={1} max={100000} integer onChange={(v) => updSeg(w.id, s.id, { distance_m: v })} /></td>
-                            <td className="py-1 pr-1.5"><TimeCell kind="duration" label={t.running.duration} value={s.duration_s} min={1} max={36000} onChange={(v) => updSeg(w.id, s.id, { duration_s: v })} /></td>
-                            <td className="py-1 pr-1.5"><div className="flex items-center gap-1"><TimeCell kind="pace" label={t.running.paceFrom} value={s.pace_min_s_km} min={120} max={1200} onChange={(v) => updSeg(w.id, s.id, { pace_min_s_km: v })} /><span className="text-faint">–</span><TimeCell kind="pace" label={t.running.paceTo} value={s.pace_max_s_km} min={120} max={1200} onChange={(v) => updSeg(w.id, s.id, { pace_max_s_km: v })} /></div></td>
-                            <td className="py-1 pr-1.5"><div className="flex items-center gap-1"><NumCell label={`${t.running.heartRate} od`} value={s.hr_min} min={40} max={230} integer onChange={(v) => updSeg(w.id, s.id, { hr_min: v })} /><span className="text-faint">–</span><NumCell label={`${t.running.heartRate} do`} value={s.hr_max} min={40} max={230} integer onChange={(v) => updSeg(w.id, s.id, { hr_max: v })} /></div></td>
-                            <td className="py-1 pr-1.5"><TimeCell kind="duration" label={t.running.recovery} value={s.recovery_s} min={0} max={3600} onChange={(v) => updSeg(w.id, s.id, { recovery_s: v })} placeholder="1:30" /></td>
-                            <td className="py-1 pr-1.5"><input aria-label={t.running.instructions} value={s.instructions ?? ""} maxLength={500} onChange={(e) => updSeg(w.id, s.id, { instructions: e.target.value || null })} className="h-9 w-full rounded-[10px] border border-line bg-surface px-2 text-sm outline-none focus:border-ink" /></td>
-                            <td className="py-1"><Button variant="ghost" size="icon-sm" aria-label={t.common.remove} onClick={() => updWo(w.id, (x) => ({ ...x, segments: x.segments.filter((y) => y.id !== s.id) }))}><X /></Button></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="grid gap-2">
+                    {w.segments.map((sg, si) => (
+                      <SegmentCard key={sg.id} seg={sg} zones={tree.zones} index={si} count={w.segments.length}
+                        onChange={(p) => updSeg(w.id, sg.id, p)}
+                        onMove={(dir) => updWo(w.id, (x) => ({ ...x, segments: move(x.segments, si, dir) }))}
+                        onRemove={() => updWo(w.id, (x) => ({ ...x, segments: x.segments.filter((y) => y.id !== sg.id) }))} />
+                    ))}
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    {(["warmup", "main", "interval", "cooldown"] as SegmentType[]).map((k) => (
+                    <span className="inline-flex h-8 items-center text-xs font-semibold text-muted">{t.running.addPart}:</span>
+                    {(["warmup", "main", "interval", "recovery", "cooldown"] as SegmentType[]).map((k) => (
                       <button key={k} type="button" disabled={w.segments.length >= 30} onClick={() => updWo(w.id, (x) => ({ ...x, segments: [...x.segments, newSegment(k, x.segments.length)] }))} className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft"><Plus className="size-3.5" />{t.running.segmentTypes[k]}</button>
                     ))}
                   </div>
@@ -275,34 +275,13 @@ function mergeSegments(segs: RSegment[]): RSegment {
 
 /** One-part run: choose time or distance. Pace and heart rate are optional. */
 function SimpleRun({ w, zones, onChange, onSplit, forceStructured }: { w: RWorkout; zones: Zone[]; onChange: (s: RSegment | null) => void; onSplit: () => void; forceStructured: (id: string) => void }) {
-  const seg = w.segments[0] ?? null;
-  const [pref, setPref] = useState<"time" | "distance">(seg?.distance_m ? "distance" : "time");
-  const mode = seg?.distance_m ? "distance" : seg?.duration_s ? "time" : pref;
-  const patch = (p: Partial<RSegment>) => onChange({ ...(seg ?? newSegment("main", 0)), segment_type: "main", repeat_count: 1, ...p });
-  const lbl = "grid gap-1 text-2xs font-semibold text-muted";
+  const seg = w.segments[0] ?? newSegment("main", 0);
   return (
     <div className="grid gap-3">
-      <div className="grid gap-3 sm:grid-cols-[auto_150px_1fr_1fr] sm:items-end">
-        <div className={lbl}>{t.running.measureBy}
-          <Segmented size="sm" value={mode} onChange={(m) => { setPref(m); patch(m === "time" ? { distance_m: null } : { duration_s: null }); }}
-            options={[{ value: "time", label: t.running.byTime }, { value: "distance", label: t.running.byDistance }]} />
-        </div>
-        {mode === "time" && <label className={lbl}>{t.running.duration}<TimeCell kind="duration" label={t.running.duration} value={seg?.duration_s ?? null} min={60} max={36000} placeholder="45:00" onChange={(v) => patch({ duration_s: v, distance_m: null })} className="h-10" /></label>}
-        {mode === "distance" && <label className={lbl}>{t.running.distanceKm}<NumCell label={t.running.distanceKm} value={seg?.distance_m ? Math.round(seg.distance_m / 10) / 100 : null} min={0.1} max={100} step={0.1} onChange={(v) => patch({ distance_m: v ? Math.round(v * 1000) : null, duration_s: null })} className="h-10" /></label>}
-        <label className={lbl}><span>{t.running.pace} <span className="font-normal text-faint">({t.running.optional})</span></span>
-          <div className="flex items-center gap-1"><TimeCell kind="pace" label={t.running.paceFrom} value={seg?.pace_min_s_km ?? null} min={120} max={1200} onChange={(v) => patch({ pace_min_s_km: v })} className="h-10" /><span className="text-faint">–</span><TimeCell kind="pace" label={t.running.paceTo} value={seg?.pace_max_s_km ?? null} min={120} max={1200} onChange={(v) => patch({ pace_max_s_km: v })} className="h-10" /></div>
-        </label>
-        <label className={lbl}><span>{t.running.heartRate} <span className="font-normal text-faint">({t.running.optional})</span></span>
-          <div className="flex items-center gap-1"><NumCell label={`${t.running.heartRate} od`} value={seg?.hr_min ?? null} min={40} max={230} integer onChange={(v) => patch({ hr_min: v })} className="h-10" /><span className="text-faint">–</span><NumCell label={`${t.running.heartRate} do`} value={seg?.hr_max ?? null} min={40} max={230} integer onChange={(v) => patch({ hr_max: v })} className="h-10" /></div>
-        </label>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {zones.length > 0 && (
-          <div className="w-44"><NativeSelect aria-label={t.running.zones} value="" onChange={(e) => { const z = zones[Number(e.target.value)]; if (z) patch({ pace_min_s_km: z.pace_min, pace_max_s_km: z.pace_max, hr_min: z.hr_min, hr_max: z.hr_max }); }} className="h-9 text-xs"><option value="">{t.running.applyZone}</option>{zones.map((z, k) => <option key={k} value={k}>{z.name}</option>)}</NativeSelect></div>
-        )}
-        <span className="flex-1" />
+      <SegmentFields key={seg.id} seg={seg} zones={zones} onChange={(p) => onChange({ ...seg, segment_type: "main", repeat_count: 1, ...p })} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onClick={() => { forceStructured(w.id); onSplit(); }} title={t.running.splitHelp}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-accent ring-1 ring-accent/30 transition-colors hover:bg-accent-soft"><Split className="size-3.5" />{t.running.split}</button>
+          className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-accent ring-1 ring-accent/30 transition-colors hover:bg-accent-soft"><Split className="size-3.5" />{t.running.quickTemplate}</button>
       </div>
     </div>
   );
