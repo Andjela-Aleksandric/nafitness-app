@@ -340,6 +340,7 @@ export const t = {
       nutrition: "Ishrana",
       checkins: "Nedeljni izveštaji",
       progress: "Napredak",
+      quarter: "Kvartalni izveštaj",
       measurements: "Telesne mere",
       files: "Fotografije i dokumenti",
       notes: "Interna zapažanja",

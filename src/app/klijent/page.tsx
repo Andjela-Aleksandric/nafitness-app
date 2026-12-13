@@ -16,6 +16,13 @@ import { WeekLegend, WeekStrip } from "@/components/plan/week-strip";
 import { TodayPanel } from "@/components/plan/today-panel";
 import { WeekRings } from "@/components/plan/week-rings";
 import { InstallGuide } from "@/components/pwa/install-guide";
+import { HomeGoals } from "@/components/goals/home-goals";
+import { currentTrip, listRaces, listTrips } from "@/lib/data/goals";
+import { listActivities } from "@/lib/data/running";
+import { currentRace, predictRaceTime } from "@/lib/goals/race";
+import { quarterBounds } from "@/lib/goals/quarter";
+import { g } from "@/lib/i18n/goals";
+import { todayISO } from "@/lib/utils/format";
 
 export const metadata = { title: t.nav.client.home };
 
@@ -25,9 +32,15 @@ const stepLabel = { initial: H.startInitial, initialContinue: H.continueInitial,
 export default async function ClientHome() {
   const viewer = await requireClient();
   const layoutPromise = getDashboardLayout(viewer.userId);
-  const [{ steps, checkin }, week] = await Promise.all([
+  const today = todayISO();
+  const [{ steps, checkin }, week, races, trips] = await Promise.all([
     getClientTasks(viewer.client.id, viewer.client.start_date), getClientWeek(viewer.client.id, { historyWeeks: 1 }),
+    listRaces(viewer.client.id), listTrips(viewer.client.id),
   ]);
+  const race = currentRace(races, today);
+  const runs = race?.kind === "run" && race.distance_m && race.race_on >= today ? await listActivities(viewer.client.id, 60) : [];
+  const p = race?.distance_m ? predictRaceTime(runs, race.distance_m, today) : null;
+  const quarter = viewer.client.start_date <= today ? quarterBounds(viewer.client.start_date, today) : null;
   const s = week.strength, r = week.running;
   const left = s ? Math.max(0, s.planned - s.done) : 0;
   const hasPlan = !!(s || r || week.nutrition);
@@ -45,6 +58,11 @@ export default async function ClientHome() {
 
       <DashboardLayout initial={await layoutPromise} sections={[
         { id: "today", label: t.foodLog.today, content: hasPlan && <TodayPanel week={week} /> },
+        {
+          id: "goals", label: g.homeSection,
+          content: <HomeGoals race={race} trip={currentTrip(trips, today)} quarter={quarter} today={today}
+            prediction={p && { seconds: p.seconds, km: p.from.distance_m / 1000, date: p.from.performed_on }} />,
+        },
         {
           id: "actions", label: H.nextAction,
           content: steps.length > 0 && (

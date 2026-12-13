@@ -6,7 +6,7 @@ export const profileGroups = [
   { label: labels.overview, tabs: ["overview", "initial", "notes"] },
   { label: t.profile.trainingSection, tabs: ["strength", "running"] },
   { label: labels.nutrition, tabs: ["nutrition"] },
-  { label: labels.progress, tabs: ["progress", "checkins", "measurements", "files"] },
+  { label: labels.progress, tabs: ["progress", "quarter", "checkins", "measurements", "files"] },
 ] as const;
 
 export type ProfileTab = (typeof profileGroups)[number]["tabs"][number];

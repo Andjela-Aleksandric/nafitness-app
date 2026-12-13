@@ -14,17 +14,29 @@ import { StatCard } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { TrendChart } from "@/components/charts/trend-chart";
 import { CheckinBadge } from "@/components/clients/status";
+import { Plane } from "lucide-react";
+import { listRaces, listTrips } from "@/lib/data/goals";
+import { listActivities } from "@/lib/data/running";
+import { currentRace, predictRaceTime } from "@/lib/goals/race";
+import { g } from "@/lib/i18n/goals";
+import { todayISO } from "@/lib/utils/format";
+import { RaceCountdown } from "@/components/goals/race-countdown";
 
 export async function OverviewTab({ client, pinned }: { client: ClientRow; pinned: NoteRow[] }) {
   const supabase = await createClient();
-  const [week, measurements, strength, running, nutrition, submissions] = await Promise.all([
+  const today = todayISO();
+  const [week, measurements, strength, running, nutrition, submissions, races, trips, runs] = await Promise.all([
     getClientWeek(client.id, { snapshot: false, historyWeeks: 6, startDate: client.start_date }),
     getMeasurements(client.id),
     supabase.from("training_programs").select("id, client_id, name, status, start_date").eq("client_id", client.id).eq("status", "active"),
     supabase.from("running_programs").select("id, client_id, name, status, start_date").eq("client_id", client.id).eq("status", "active"),
     supabase.from("nutrition_plans").select("id, client_id, name, status, start_date").eq("client_id", client.id).eq("status", "active"),
     supabase.from("questionnaire_submissions").select("id, kind, status, period_start, period_end, submitted_at").eq("client_id", client.id).order("created_at", { ascending: false }),
+    listRaces(client.id), listTrips(client.id), listActivities(client.id, 60),
   ]);
+  const race = currentRace(races, today);
+  const prediction = race?.distance_m && race.race_on >= today ? predictRaceTime(runs, race.distance_m, today) : null;
+  const nextTrips = trips.filter((x) => x.ends_on >= today).slice(0, 4);
   const weights = [...measurements].reverse().filter((m) => m.weight_kg != null).map((m) => ({ date: m.measured_on, value: m.weight_kg }));
   const current = weights.at(-1)?.value ?? null;
   const change = weights.length > 1 && current != null ? current - (weights[0].value as number) : null;
@@ -45,6 +57,34 @@ export async function OverviewTab({ client, pinned }: { client: ClientRow; pinne
         <StatCard label={t.profile.overview.weightChange} value={change != null ? `${change > 0 ? "+" : ""}${formatNumber(change)} kg` : "–"} hint={weights[0] ? `${t.common.from} ${formatDate(weights[0].date)}` : undefined} />
         <StatCard label={t.profile.overview.since} value={formatDate(client.start_date)} />
       </div>
+
+      {race ? (
+        <RaceCountdown race={race} today={today} className="lg:col-span-2" prediction={prediction && { seconds: prediction.seconds, km: prediction.from.distance_m / 1000, date: prediction.from.performed_on }} />
+      ) : (
+        <Card className="lg:col-span-2"><CardHeader title={g.race.coachTitle} /><CardBody><p className="text-sm text-muted">{g.race.coachNone}</p></CardBody></Card>
+      )}
+      <Card>
+        <CardHeader title={g.trip.coachTitle} />
+        <CardBody>
+          {nextTrips.length ? (
+            <ul className="grid gap-2">
+              {nextTrips.map((x) => {
+                const active = x.starts_on <= today;
+                return (
+                  <li key={x.id} className={active ? "flex items-start gap-3 rounded-[12px] bg-accent-soft/60 px-3.5 py-2.5" : "flex items-start gap-3 rounded-[12px] bg-subtle px-3.5 py-2.5"}>
+                    <Plane className={active ? "mt-0.5 size-4 shrink-0 text-accent" : "mt-0.5 size-4 shrink-0 text-muted"} />
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{x.place || g.trip.title}{active && <Badge tone="accent" className="ml-2">{g.trip.activeBadge}</Badge>}</span>
+                      <span className="block text-xs text-muted">{formatDateRange(x.starts_on, x.ends_on)}{x.has_gym ? ` · ${g.trip.hasGym.toLowerCase()}` : ""}</span>
+                      {x.notes && <span className="mt-1 block text-xs text-ink-2">{x.notes}</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="text-sm text-muted">{g.trip.coachNone}</p>}
+        </CardBody>
+      </Card>
 
       <Card className="lg:col-span-3">
         <CardHeader title={t.profile.overview.thisWeek} description={[week.strength && `${t.clientHome.legendStrength} ${week.strength.done}/${week.strength.planned}`, week.running && (week.running.targetMin != null ? `${t.nav.client.running} ${week.running.min}/${week.running.targetMin} min` : `${t.nav.client.running} ${formatNumber(week.running.km, 1)}${week.running.target ? `/${formatNumber(week.running.target, 0)}` : ""} km`)].filter(Boolean).join(" · ") || t.profile.overview.noPrograms} action={<WeekLegend />} />
